@@ -56,7 +56,8 @@ bool QmlPlayerBridge::cyclePreset(int step) {
     }
     impl_->hotkeyFailedPreset.clear(); impl_->hotkeyFailedAnchor.clear();
     veyra::log::info("ui-hotkey", std::format("preset {} index={}", step > 0 ? "next" : "prev", same[size_t(target)]));
-    emit notice(tr("预设：%1").arg(utf8Of(name)), false);
+    // Names the catalog knows (原画, 均衡…) show in the interface language; others as saved.
+    emit notice(tr("预设：%1").arg(uiText(name)), false);
     return true;
 }
 
