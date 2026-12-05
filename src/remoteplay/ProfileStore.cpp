@@ -9,11 +9,27 @@
 #include <vector>
 namespace veyra::remoteplay {
 std::filesystem::path profileDirectory(){
+    // VEYRA_REMOTEPLAY_DATA mirrors VEYRA_XBOX_DATA / VEYRA_MOONLIGHT_DATA so an isolated
+    // build never shares PS5 pairings with an installed copy.
+    wchar_t override[MAX_PATH]={};
+    const auto overrideLength=GetEnvironmentVariableW(L"VEYRA_REMOTEPLAY_DATA",override,MAX_PATH);
+    if(overrideLength>0&&overrideLength<MAX_PATH){
+        std::filesystem::path forced(override);
+        if(forced.is_absolute())return forced;
+    }
+#ifdef VEYRA_RP_ISOLATED_DATA
+    // Fail closed: without a valid override, never fall back to the shared %LOCALAPPDATA% folder.
+    wchar_t module[MAX_PATH]={};
+    const auto moduleLength=GetModuleFileNameW(nullptr,module,MAX_PATH);
+    if(moduleLength==0||moduleLength>=MAX_PATH)throw std::runtime_error("Cannot resolve isolated Remote Play data directory");
+    return std::filesystem::path(module).parent_path()/L"remoteplay-isolated";
+#else
     PWSTR raw=nullptr;
     const auto hr=SHGetKnownFolderPath(FOLDERID_LocalAppData,0,nullptr,&raw);
     if(FAILED(hr))throw std::runtime_error("Cannot resolve Remote Play user data directory");
     std::filesystem::path result(raw);CoTaskMemFree(raw);
     return result/L"Veyra"/L"remoteplay";
+#endif
 }
 ProfileMigration migrateProfiles(const std::filesystem::path& legacyRoot){
     return migrateProfilesTo(legacyRoot,profileDirectory());

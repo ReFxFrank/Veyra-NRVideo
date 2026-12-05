@@ -62,6 +62,9 @@ add_library(veyra_remoteplay_chiaki STATIC
     "${VEYRA_ROOT}/src/remoteplay/Discovery.cpp")
 target_compile_features(veyra_remoteplay_chiaki PUBLIC cxx_std_20)
 target_compile_definitions(veyra_remoteplay_chiaki PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+if(VEYRA_RP_ISOLATED_DATA)
+    target_compile_definitions(veyra_remoteplay_chiaki PRIVATE VEYRA_RP_ISOLATED_DATA=1)
+endif()
 target_link_libraries(veyra_remoteplay_chiaki PUBLIC veyra_remoteplay_core PRIVATE chiaki-lib crypt32 iphlpapi shell32 ole32 winhttp)
 
 # Real sender + Takion encryption over loopback only; never contacts a console.
