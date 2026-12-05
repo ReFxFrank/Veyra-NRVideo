@@ -49,6 +49,16 @@ Item {
         function formatTime(seconds) { return String(Math.floor(seconds)) }
         function logUi(category, text) {}
         function setWindowMask(window, rect) {}
+        // Live capture enhancement controls (fork Phase 3): the bar calls the hotkey actions.
+        property bool fgEnabled: true
+        property int fgMultiplier: 2
+        property var fgMultiplierChoices: [{id:"2",label:"2X"},{id:"3",label:"3X"},{id:"4",label:"4X"}]
+        property bool srEnabled: false
+        property var calls: []
+        function toggleFgHotkey() { calls = calls.concat(["fg"]); return true }
+        function toggleSrHotkey() { calls = calls.concat(["sr"]); return true }
+        function cycleFgMultiplier() { calls = calls.concat(["cycle"]); return true }
+        function pickFgMultiplier(m) { calls = calls.concat(["pick" + m]); return true }
     }
     CineBar { id: bar; x: 50; y: 220; width: 840; height: bar.implicitHeight }
     Window { id: wideHost; width: 1920; height: 1080 }
@@ -73,6 +83,9 @@ Item {
             veyra.positionText = "0:30"
             veyra.durationText = "1:40"
             veyra.liveTimeshift = {enabled: false, available: false, start: 0, end: 0}
+            veyra.fgEnabled = true; veyra.fgMultiplier = 2; veyra.srEnabled = false; veyra.calls = []
+            veyra.fgMultiplierChoices = [{id:"2",label:"2X"},{id:"3",label:"3X"},{id:"4",label:"4X"}]
+            bar.controllerPanelAvailable = false
             bar.width = 840
             bar.fullscreen = true
             bar.hasTimeline = Qt.binding(() => veyra.timelineSeekable)
@@ -228,6 +241,113 @@ Item {
             } else {
                 compare(bar.implicitHeight, 48)
             }
+        }
+        // Live capture: FG / multiplier / SR next to the preset pill, folding with width.
+        function liveWidths() {
+            const longPreset = "Long custom preset name ".repeat(8)
+            const rows = []
+            for (const full of [true, false])
+                for (const controller of [false, true])
+                    for (const ps5 of [false, true])
+                        for (let w = 440; w <= (full ? 720 : 680); w += 20)
+                            rows.push({tag: (full ? "full" : "min") + "-" + w + (controller ? "-pad" : "") + (ps5 ? "-ps5" : ""),
+                                       width: w, full: full, controller: controller, ps5: ps5, preset: longPreset})
+            return rows
+        }
+        function test_live_controls_fit_data() { return liveWidths() }
+        function test_live_controls_fit(data) {
+            bar.width = data.width
+            bar.fullscreen = data.full
+            bar.controllerPanelAvailable = data.controller
+            veyra.ps5 = {canEndStream: data.ps5, ending: false}
+            veyra.hasSource = true
+            veyra.isCapture = true
+            veyra.currentPresetName = data.preset
+            verify(waitForRendering(bar))
+            waitForPolish(bar)
+            const live = findChild(bar, "cine-live-enhance")
+            const segments = findChild(bar, "cine-fg-segments")
+            const chip = findChild(bar, "cine-fg-multiplier")
+            const fullBtn = findChild(bar, "cine-fullscreen")
+            verify(live && segments && chip && fullBtn)
+            const room = data.controller ? 36 : 0
+            compare(live.visible, data.width >= 560 + room, "Live controls shown from " + (560 + room) + "px")
+            compare(segments.visible, data.width >= 660 + room, "Multiplier segments from " + (660 + room) + "px")
+            if (live.visible) compare(chip.visible, !segments.visible, "One multiplier control at a time")
+            const end = fullBtn.mapToItem(bar, fullBtn.width, fullBtn.height / 2)
+            verify(end.x <= bar.width - 10, "Rightmost button ends at " + end.x + " in " + bar.width + "px bar")
+            if (live.visible) {
+                // Nothing on the left zone runs under the live group.
+                const leftEdge = live.mapToItem(bar, 0, 0).x
+                let leftEnd = 0
+                for (const name of ["cine-play", "ps5-end-stream", "cine-volume", "cine-volume-value"]) {
+                    const item = findChild(bar, name)
+                    if (item && item.visible) leftEnd = Math.max(leftEnd, item.mapToItem(bar, item.width, 0).x)
+                }
+                verify(leftEnd <= leftEdge, "Left zone ends at " + leftEnd + ", live controls start at " + leftEdge)
+                const pill = findChild(bar, "cine-preset")
+                if (pill.visible) verify(live.mapToItem(bar, live.width, 0).x <= pill.mapToItem(bar, 0, 0).x + 0.5, "Live group before the preset pill")
+            }
+        }
+        function test_live_controls_only_for_live_capture() {
+            veyra.hasSource = true
+            veyra.isCapture = false
+            bar.width = 960
+            verify(!findChild(bar, "cine-live-enhance").visible, "Files keep the bar as it was")
+            veyra.isCapture = true
+            bar.width = 720
+            tryCompare(findChild(bar, "cine-live-enhance"), "visible", true)
+        }
+        function test_live_controls_use_hotkey_actions_without_focus() {
+            bar.width = 720
+            veyra.hasSource = true
+            veyra.isCapture = true
+            verify(waitForRendering(bar))
+            waitForPolish(bar)
+            const focusBefore = root.Window.window.activeFocusItem
+            mouseClick(findChild(bar, "cine-fg"))
+            mouseClick(findChild(bar, "cine-sr"))
+            const x3 = findChild(bar, "cine-fg-x3")
+            verify(x3 && x3.visible)
+            mouseClick(x3)
+            compare(veyra.calls, ["fg", "sr", "pick3"])
+            compare(bar.interacting, false, "A tap does not hold the control window")
+            compare(root.Window.window.activeFocusItem, focusBefore, "Taps take no keyboard focus")
+            const count = veyra.seeks.length
+            keyClick(Qt.Key_Right)
+            tryVerify(function() { return veyra.seeks.length === count + 1 }, 500, "Shortcuts still fire after a tap")
+            compare(moveSpy.count, 0)
+        }
+        function test_multiplier_with_fg_off_never_switches_it_on() {
+            bar.width = 720
+            veyra.hasSource = true
+            veyra.isCapture = true
+            veyra.fgEnabled = false
+            verify(waitForRendering(bar))
+            waitForPolish(bar)
+            const x4 = findChild(bar, "cine-fg-x4")
+            verify(x4 && x4.visible)
+            mouseClick(x4)
+            // pickFgMultiplier refuses with a notice while FG is off; the bar never
+            // writes fgEnabled or fgMultiplier itself.
+            compare(veyra.calls, ["pick4"])
+            compare(veyra.fgEnabled, false)
+            compare(veyra.fgMultiplier, 2)
+        }
+        function test_many_multipliers_fold_into_one_chip() {
+            bar.width = 720
+            veyra.hasSource = true
+            veyra.isCapture = true
+            veyra.fgMultiplierChoices = [2,3,4,5,6].map(m => ({id: String(m), label: m + "X"}))
+            veyra.fgMultiplier = 5
+            verify(waitForRendering(bar))
+            waitForPolish(bar)
+            verify(!findChild(bar, "cine-fg-segments").visible)
+            const chip = findChild(bar, "cine-fg-multiplier")
+            verify(chip.visible)
+            compare(chip.text, "5X")
+            mouseClick(chip)
+            compare(veyra.calls, ["cycle"])
         }
         function test_scrub_data() {
             return [{tag:"fullscreen",full:true},{tag:"minimal",full:false}]

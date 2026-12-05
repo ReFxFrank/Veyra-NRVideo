@@ -6586,6 +6586,9 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                     // memory gets slower in every pass at once (field log 2026-10-01).
                     uint64_t vramBudget=0,vramUsage=0;ctx.videoMemoryInfo(vramBudget,vramUsage);watchVram(vramUsage,vramBudget);
                     veyra::log::info("frame-rate",std::format("revision={} gpuCompletedFps={:.2f} completedReal={} capture60To30={} rateSkipped={} presentSubmitFps={:.2f} windowMs=1000 vramMiB={} budgetMiB={} (not scanout FPS)",options.settings.revision,rates.fps,rates.processedCompleted,rates.captureHalfRate,rates.captureRateSkipped,rates.submissionFps.value_or(0),vramUsage>>20,vramBudget>>20));
+                    // The enhancement chain's total (the stats HUD's "processing time",
+                    // bridge chainTotalMs): already a CPU-side frame-flow snapshot, no readback.
+                    veyra::log::info("chain-timing",std::format("revision={} enhancementProcessingMs={:.3f} samples={} (mean of the last second; -1 = not measured)",options.settings.revision,measured.flow.enhancementProcessing.mean.value_or(-1),measured.flow.enhancementProcessing.samples));
                     if(isCapture&&dedupContent(options.settings.content)&&!legacyCadence){
                         const auto& st=contentDedup.stats();
                         veyra::log::info("content-dedup",std::format("revision={} mode={} observed={} kept={} repeats={} overlays={} held={} blind={} regular={} irregular={} contentFps={:.2f} maxShiftMs={:.2f} repeatMaxDiff={} repeatMaxOver={} newMinOver={} band={} (per second; a repeat has at most about 5 per million components of the whole picture beyond the band of the last new one, dropped before GPU work; overlays = off-beat small changes folded into the next game frame while FG is on; kept frames carry content timestamps)",

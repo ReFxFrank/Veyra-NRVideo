@@ -611,8 +611,12 @@ void QmlPlayerBridge::applyPreference(const QString& key) {
     if(key==QLatin1String("fullscreenMemoryProtection")){impl_->engine.setFullscreenMemoryProtection(impl_->prefBool("fullscreenMemoryProtection",false));emit mediaStateChanged();emit snapshotChanged();}
     if(key==QLatin1String("autoWindowsHdr"))syncAutoWindowsHdr(true);
     if(key==QLatin1String("fullscreenFrameStats")||key==QLatin1String("fullscreenFrameStatsCorner")){
+        // Fork: F10 shows the QML stats HUD (FullscreenTimingPanel in Main.qml, placed
+        // at this corner), so the engine's 3-line swapchain overlay stays off rather
+        // than drawing the same numbers twice. kNativeFrameStats brings it back.
+        constexpr bool kNativeFrameStats=false;
         const auto corner=impl_->prefs.value(QStringLiteral("fullscreenFrameStatsCorner"),1).toInt();
-        impl_->engine.setFullscreenFrameStats(impl_->prefBool("fullscreenFrameStats",false)?std::clamp(corner,0,3):-1);
+        impl_->engine.setFullscreenFrameStats(kNativeFrameStats&&impl_->prefBool("fullscreenFrameStats",false)?std::clamp(corner,0,3):-1);
     }
     if(key==QLatin1String("captureShowAllFrameRates"))emit captureChanged();
     else if (key == QLatin1String("magewellLowLatency")) source::magewell::setLowLatencyPreference(impl_->prefBool("magewellLowLatency", false));
