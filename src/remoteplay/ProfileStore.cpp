@@ -21,11 +21,20 @@ std::filesystem::path profileDirectory(){
         if(!result.is_absolute())throw std::runtime_error("Remote Play profile override must be absolute");
         return result.lexically_normal();
     }
+#ifdef VEYRA_RP_ISOLATED_DATA
+    // Isolated (dev) builds fail closed: without the override, never fall back to the
+    // %LOCALAPPDATA% folder shared with an installed copy.
+    wchar_t module[MAX_PATH]={};
+    const auto moduleLength=GetModuleFileNameW(nullptr,module,MAX_PATH);
+    if(moduleLength==0||moduleLength>=MAX_PATH)throw std::runtime_error("Cannot resolve isolated Remote Play data directory");
+    return std::filesystem::path(module).parent_path()/L"remoteplay-isolated";
+#else
     PWSTR raw=nullptr;
     const auto hr=SHGetKnownFolderPath(FOLDERID_LocalAppData,0,nullptr,&raw);
     if(FAILED(hr))throw std::runtime_error("Cannot resolve Remote Play user data directory");
     std::filesystem::path result(raw);CoTaskMemFree(raw);
     return result/L"Veyra"/L"remoteplay";
+#endif
 }
 ProfileMigration migrateProfiles(const std::filesystem::path& legacyRoot){
     return migrateProfilesTo(legacyRoot,profileDirectory());
