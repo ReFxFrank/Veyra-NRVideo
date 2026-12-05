@@ -596,34 +596,12 @@ Window {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 16
-        width: Math.min(330, Math.max(180, parent.width - 424))
+        // Clear of a docked controller panel (its own window over the right edge).
+        anchors.rightMargin: 16 + root.controllerInset
+        width: Math.min(330, Math.max(180, root.videoAreaWidth - 424))
         maximumHeight: Math.max(120, root.height - (root.page === "node" ? Math.min(root.height * 0.6, 460) : 90))
         visible: root.quickPanelShown && veyra.hasSource
         onCloseRequested: root.closeQuickPanel()
-        z: 75
-    }
-    // F10: the fullscreen stats HUD (the same panel, compact by default) at the
-    // corner chosen in Settings (fullscreenFrameStatsCorner: 0 top left … 3 bottom
-    // right). It replaces the engine's three-line overlay (Preferences.cpp). The Home
-    // panel already shows the same rows, so the HUD steps aside while it is open.
-    readonly property bool statsHudShown: fullscreen && veyra.preferences.fullscreenFrameStats === true
-        && veyra.hasSource && veyra.running === true && !quickPanelShown
-    onStatsHudShownChanged: veyra.logUi("ui-fullscreen", "stats hud shown=" + statsHudShown)
-    FullscreenTimingPanel {
-        id: statsHud
-        objectName: "fullscreen-stats-hud"
-        hud: true
-        expanded: false
-        readonly property int corner: Math.max(0, Math.min(3, Number(veyra.preferences.fullscreenFrameStatsCorner ?? 1)))
-        // Bottom corners keep clear of the floating bar.
-        readonly property real bottomGap: 16 + (fullBar.shown ? fullBar.barHeight + 20 : 0)
-        // The video area: a docked controller panel (its own window) covers the right edge.
-        width: Math.min(330, Math.max(180, root.videoAreaWidth - 424))
-        maximumHeight: Math.max(120, root.height - 32 - statsHud.bottomGap)
-        x: corner === 0 || corner === 2 ? 16 : root.videoAreaWidth - width - 16
-        y: corner < 2 ? 16 : parent.height - height - bottomGap
-        visible: root.statsHudShown
-        onCloseRequested: veyra.setPreference("fullscreenFrameStats", false)
         z: 75
     }
     onFullscreenChanged: {

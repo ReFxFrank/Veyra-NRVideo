@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import Veyra
 
-// Fork Phase 3: the F10 stats HUD (FullscreenTimingPanel with hud: true).
+// Fork Phase 3: the fullscreen performance panel (Home quick panel) and its live rows.
 Item {
     id: root
     width: 1280; height: 800
@@ -40,13 +40,12 @@ Item {
         property double gpuUtilization: 47
         property string gpuMonitorName: "RTX 5070"
         property string runStatus: ""
-        property var shortcuts: ({ fullscreenStats: "F10" })
         property var stageTimings: [{ label: "补帧", ms: 4.1, p95: 4.6, measured: true }]
         property var cpuTimings: [{ label: "提交", ms: 0.4, p95: 0.6, measured: true }]
         function logUi(category, text) {}
     }
 
-    // Stands in for the player: it must keep the keyboard while the HUD is used.
+    // Stands in for the player: it must keep the keyboard while the panel is used.
     Item {
         id: keySink
         anchors.fill: parent
@@ -57,7 +56,6 @@ Item {
 
     FullscreenTimingPanel {
         id: hud
-        hud: true
         expanded: false
         x: 20; y: 20
         width: 330
@@ -68,7 +66,7 @@ Item {
     SignalSpy { id: closeSpy; target: hud; signalName: "closeRequested" }
 
     TestCase {
-        name: "FullscreenHud"
+        name: "FullscreenTimingPanel"
         when: windowShown
 
         function init() {
@@ -80,7 +78,7 @@ Item {
             veyra.fgMultiplier = 2; veyra.fgEffectiveBadge = ""
             veyra.chainTotalMsKnown = true; veyra.chainTotalMs = 6.0; veyra.stageBudgetMs = 16.7
             veyra.nvidiaLowLatency = 1; veyra.nvidiaLowLatencyAvailable = true
-            hud.hud = true; hud.expanded = false; hud.width = 330
+            hud.expanded = false; hud.width = 330
             keySink.keys = []
             keySink.forceActiveFocus()
             closeSpy.clear()
@@ -186,17 +184,14 @@ Item {
             verify(!row("hud-low-latency").visible)
         }
 
-        function test_close_names_the_stats_key() {
+        function test_close_names_the_home_key() {
             const close = findChild(hud, "timing-panel-close")
-            compare(close.text, qsTr("%1 关闭").arg("F10"))
-            hud.hud = false
             compare(close.text, qsTr("%1 关闭").arg("Home"))
-            hud.hud = true
             mouseClick(close)
             compare(closeSpy.count, 1)
         }
 
-        // Phase 1 hotkeys keep working: clicking the HUD never takes keyboard focus.
+        // Phase 1 hotkeys keep working: clicking the panel never takes keyboard focus.
         function test_clicks_keep_the_keyboard() {
             verify(keySink.activeFocus)
             mouseClick(findChild(hud, "timing-panel-expand"))
@@ -211,7 +206,7 @@ Item {
             verify(keySink.activeFocus, "the close button took focus")
         }
 
-        // Every visible single-line text in the HUD, header buttons included.
+        // Every visible single-line text in the panel, header buttons included.
         function truncatedTexts(item, out) {
             if (!item || item.visible === false) return out
             if (item.truncated === true) out.push(item.text + " w=" + Math.round(item.width) + " iw=" + Math.round(item.implicitWidth) + " font=" + item.font.family)
@@ -233,7 +228,7 @@ Item {
                     out.push({ tag: lang + (sdk ? " sdk" : ""), lang: lang, sdk: sdk })
             return out
         }
-        // The HUD's fullscreen width (Main.qml: min(330, ...)), longest values.
+        // The panel's fullscreen width (Main.qml: min(330, ...)), longest values.
         function test_no_clipping(data) {
             // Offscreen Qt without a font directory draws every glyph as an em-wide box:
             // widths then say nothing about real clipping (run-tests.ps1 sets QT_QPA_FONTDIR).
@@ -257,16 +252,16 @@ Item {
             }
         }
 
-        // Narrow windows (Main.qml floor 180 px): rows may elide but never overlap or spill.
+        // Narrow video areas (Main.qml floor 180 px): rows may elide but never overlap or spill.
         function test_narrow_layout_holds() {
             verify(testLanguage.use("de"))
             worstCase()
             hud.expanded = true
             waitForRendering(hud)
-            verify(findChild(hud, "hud-orbs").visible, "the orbs fit the normal 330 px HUD")
+            verify(findChild(hud, "hud-orbs").visible, "the orbs fit the normal 330 px panel")
             hud.width = 180
             waitForRendering(hud)
-            verify(!findChild(hud, "hud-orbs").visible, "the orbs step aside in a 180 px HUD")
+            verify(!findChild(hud, "hud-orbs").visible, "the orbs step aside in a 180 px panel")
             for (const name of ["hud-submit", "hud-fg", "hud-total", "hud-low-latency"]) {
                 const r = row(name)
                 verify(r.labelItem.x + r.labelItem.width <= r.valueItem.x + 0.5, name + " overlap")

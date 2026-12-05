@@ -2,18 +2,17 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 
-// Fullscreen performance panel over the picture. Two uses (Main.qml): the Home
-// quick panel next to the professional page, and the F10 stats HUD (hud: true),
-// which takes the place of the engine's three-line overlay. Both are video covers
-// (main.cpp syncVideoCovers) and refresh only on the bridge's own notifications.
+// Fullscreen performance panel over the picture (Main.qml: the Home quick panel).
+// A video cover (main.cpp syncVideoCovers) that refreshes only on the bridge's own
+// notifications. It stays an on-demand panel: kept up for a session, a cover takes
+// the picture out of independent flip (fork Phase 3 measurement), so F10 keeps the
+// engine's in-swapchain overlay.
 Rectangle {
     id: panel
     objectName: "fullscreen-timing-panel"
     readonly property bool videoCover: true
     readonly property real coverRadius: radius
     property bool expanded: true
-    // F10 stats HUD: the close button names the stats key instead of Home.
-    property bool hud: false
     property real maximumHeight: 600
     signal closeRequested()
     height: Math.min(panel.maximumHeight, body.implicitHeight + 22)
@@ -81,7 +80,7 @@ Rectangle {
                 VButton {
                     objectName: "timing-panel-close"
                     activeFocusOnTab: false
-                    text: qsTr("%1 关闭").arg(panel.hud ? (veyra.shortcuts.fullscreenStats || "F10") : "Home")
+                    text: qsTr("%1 关闭").arg("Home")
                     onClicked: panel.closeRequested()
                 }
             }
