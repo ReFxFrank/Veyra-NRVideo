@@ -1,8 +1,21 @@
 # Veyra on a Stream Deck
 
-Each button runs `veyra-ctl.ps1` with one command. The script reads the connection
+Each button runs a small helper with one command. The helper reads the connection
 Veyra writes while local control is on, so a button keeps working when the
 credential changes: there is nothing to paste into Stream Deck.
+
+There are three builds of the same helper, with the same commands and exit codes:
+
+| File | Use it for | Start-up |
+|---|---|---|
+| `veyra-ctlw.exe` | Stream Deck keys (no console window) | about 0.03 s |
+| `veyra-ctl.exe` | terminals and scripts (prints the reply) | about 0.03 s |
+| `veyra-ctl.ps1` | when you cannot build the helper | about 0.6 s (Windows PowerShell starting) |
+
+Measured on the developer's PC. From a key press to Veyra applying the change took
+0.3 to 0.5 s with the exe and about 1 s with the script. Most of that time is
+Veyra itself: it pauses the engine briefly while it applies a new setting, the same
+as when you click the setting in the UI.
 
 ## Once
 
@@ -10,14 +23,20 @@ credential changes: there is nothing to paste into Stream Deck.
    To have it on without opening Settings each time, also turn on **Turn on local
    control at startup** (it stays off unless you turn it on; see the security
    notes in `docs/LOCAL_CAPTURE_CONTROL.md`).
-2. Copy `veyra-ctl.ps1` to a folder **only your account can write to**, for example
+2. Build the helper: the CMake targets `veyra_ctlw` and `veyra_ctl`. They use only
+   Windows, no Qt and no other files. Or use `veyra-ctl.ps1` from this folder.
+3. Copy `veyra-ctlw.exe` and `veyra-ctl.exe` (or `veyra-ctl.ps1`) to a folder
+   **only your account can write to**, for example
    `%USERPROFILE%\Tools\veyra-control\`. Stream Deck runs it with your rights,
-   so anyone who can edit it can run code as you.
-3. Test it from a terminal:
+   so anyone who can replace it can run code as you.
+4. Test it from a terminal:
 
    ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Tools\veyra-control\veyra-ctl.ps1" state
+   & "$env:USERPROFILE\Tools\veyra-control\veyra-ctl.exe" state
    ```
+
+   Run Veyra normally, not as administrator: the helper and the script do not trust
+   a control file whose Veyra they cannot check (exit 2).
 
    It finds `control.json` in the installed Veyra's data folder by itself. For a
    portable copy, pass `-ControlFile <Veyra folder>\runtime_local\user-data-2.0.0\control.json`
@@ -28,7 +47,7 @@ credential changes: there is nothing to paste into Stream Deck.
 Drag **System → Open** onto a key and set **App / File** to:
 
 ```text
-powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "C:\Users\<you>\Tools\veyra-control\veyra-ctl.ps1" preset next
+"C:\Users\<you>\Tools\veyra-control\veyra-ctlw.exe" preset next
 ```
 
 Change the last words for each key:
@@ -54,15 +73,24 @@ example "Preset: Balanced"). When Veyra refuses it (frame generation off, the
 engine rejected the setting), its notice says why. A command that changes nothing
 (already so) or asks for something that does not exist (a preset name, a multiplier
 the backend does not offer) shows nothing in Veyra: the reason is only in the reply.
-`veyra-ctl.ps1 presets` lists the preset names.
+`veyra-ctl.exe presets` lists the preset names.
 
-A Stream Deck key cannot show the script's exit code. To see why a key did nothing,
-run the same command in a terminal:
+Two presses closer together than Veyra's limit (0.3 s) both land: the helper waits
+and tries once more.
+
+A Stream Deck key cannot show the exit code. To see why a key did nothing, run the
+same command with `veyra-ctl.exe` in a terminal:
 
 - 0: done, or already so;
 - 1: refused or invalid;
 - 2: Veyra not running or local control off;
 - 3: usage error.
+
+### With the script instead
+
+```text
+powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File "C:\Users\<you>\Tools\veyra-control\veyra-ctl.ps1" preset next
+```
 
 `-WindowStyle Hidden` still flashes a console briefly on some systems. That is
 PowerShell starting, not Veyra.
@@ -84,4 +112,4 @@ Downsides:
   don't share those.
 - Some plugins add an `Origin` header, which Veyra refuses.
 
-The script avoids all of this.
+The helper avoids all of this.

@@ -135,8 +135,10 @@ function Read-Connection {
         # A reused pid is another program: the start time must match too.
         if (($connection.PSObject.Properties.Name -contains 'started') -and $connection.started) {
             $started = $null
+            # A start time we may not read is not trusted either: another account's process
+            # (the pid was reused), or a Veyra running elevated, which is not supported.
             try { $started = [uint64]$process.StartTime.ToFileTimeUtc() } catch { $started = $null }
-            if ($null -ne $started -and $started -ne [uint64]$connection.started) { Exit-With 2 $left }
+            if ($null -eq $started -or $started -ne [uint64]$connection.started) { Exit-With 2 $left }
         }
     }
     return $connection
@@ -246,7 +248,10 @@ switch ($Command) {
         elseif ($modes.ContainsKey($argument)) { Write-Result (Invoke-Veyra POST 'compare' @{ mode = $modes[$argument] }) }
         else { Exit-With 3 $usage }
     }
-    'screenshot' { Write-Result (Invoke-Veyra POST 'screenshot' $null) }
+    'screenshot' {
+        if ($argument) { Exit-With 3 $usage }
+        Write-Result (Invoke-Veyra POST 'screenshot' $null)
+    }
     'record' {
         if ($argument -ne 'start' -and $argument -ne 'stop') { Exit-With 3 $usage }
         Write-Result (Invoke-Veyra POST "record/$($argument.ToLowerInvariant())" $null)
