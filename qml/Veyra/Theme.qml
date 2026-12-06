@@ -7,6 +7,11 @@
 //                pixel gamepad logo (make-logo-light.py);
 //   * "dusk":    deep indigo-violet twilight with the peach -> pink sunset gradient
 //                (VAccentFill.qml) and twilight backdrop (make-backdrop-dusk.py).
+//   * "neoncoast" (fork): saturated cobalt night, hot-pink accent, orange -> pink ->
+//                cobalt gradient, teal secondary; glass panels over the backdrop
+//                (Theme.glass*, VGlass.qml) and make-backdrop-neoncoast.py.
+// Every neoncoast value is its own arm placed before the dusk arm, so classic, light
+// and dusk resolve to exactly the values they had before it was added.
 pragma Singleton
 import QtQuick
 
@@ -15,30 +20,48 @@ QtObject {
     property string paletteName: "classic"
     readonly property bool light: paletteName === "light"
     readonly property bool dusk: paletteName === "dusk"
-    readonly property bool classic: !light && !dusk
+    readonly property bool neonCoast: paletteName === "neoncoast"
+    readonly property bool classic: !light && !dusk && !neonCoast
     readonly property bool dark: !light
 
     // --- surfaces (app.css .vy) -------------------------------------------
-    readonly property color card: light ? "#FFFFFF" : dusk ? "#161425" : "#131317"
-    readonly property color card2: light ? "#F3F5F9" : dusk ? "#1C192C" : "#19191E"
-    readonly property color card3: light ? "#E5E9F0" : dusk ? "#262238" : "#24242A"
-    readonly property color popover: light ? "#FFFFFF" : dusk ? "#1D1A2D" : "#1B1B20"
-    readonly property color dialog: light ? "#FAFBFD" : dusk ? "#171526" : "#141418"
+    readonly property color card: light ? "#FFFFFF" : neonCoast ? "#101438" : dusk ? "#161425" : "#131317"
+    readonly property color card2: light ? "#F3F5F9" : neonCoast ? "#181A46" : dusk ? "#1C192C" : "#19191E"
+    readonly property color card3: light ? "#E5E9F0" : neonCoast ? "#242058" : dusk ? "#262238" : "#24242A"
+    readonly property color popover: light ? "#FFFFFF" : neonCoast ? "#161A48" : dusk ? "#1D1A2D" : "#1B1B20"
+    readonly property color dialog: light ? "#FAFBFD" : neonCoast ? "#0E1236" : dusk ? "#171526" : "#141418"
     readonly property color stroke: light ? Qt.rgba(0.059, 0.090, 0.165, 0.09)
+                                  : neonCoast ? Qt.rgba(1, 1, 1, 0.08)
                                   : dusk ? Qt.rgba(0.88, 0.84, 1, 0.09) : Qt.rgba(1, 1, 1, 0.07)
     readonly property color stroke2: light ? Qt.rgba(0.059, 0.090, 0.165, 0.15)
+                                   : neonCoast ? Qt.rgba(1, 0.239, 0.604, 0.30)
                                    : dusk ? Qt.rgba(0.88, 0.84, 1, 0.16) : Qt.rgba(1, 1, 1, 0.13)
     // The app background: a radial gradient in the prototype, approximated here
     // with the three stops it interpolates between.
-    readonly property color bgOuter: light ? "#E7EBF2" : dusk ? "#100E1D" : "#070709"
-    readonly property color bgMid: light ? "#F1F3F7" : dusk ? "#161328" : "#0C0C10"
-    readonly property color bgInner: light ? "#F9FAFC" : dusk ? "#201B34" : "#17171C"
+    readonly property color bgOuter: light ? "#E7EBF2" : neonCoast ? "#050A1E" : dusk ? "#100E1D" : "#070709"
+    readonly property color bgMid: light ? "#F1F3F7" : neonCoast ? "#0B1438" : dusk ? "#161328" : "#0C0C10"
+    readonly property color bgInner: light ? "#F9FAFC" : neonCoast ? "#1E1248" : dusk ? "#201B34" : "#17171C"
     readonly property color videoBlack: "#000000"
+
+    // Glass (Neon Coast): translucent page panels over the app backdrop. Opt-in per
+    // panel; every other palette gets the opaque card token itself, so nothing changes
+    // there. Never on a video cover, a Window/Popup root or a dialog: the video is a
+    // native window under the QML scene, so a translucent cover shows black, not video.
+    readonly property color glass: neonCoast ? Qt.rgba(0.063, 0.078, 0.220, 0.72) : card
+    readonly property color glass2: neonCoast ? Qt.rgba(0.094, 0.102, 0.275, 0.76) : card2
+    readonly property color glass3: neonCoast ? Qt.rgba(0.141, 0.125, 0.345, 0.80) : card3
+    // 1 px top-edge highlight and the faint corner glow of a glass panel (VGlass.qml).
+    readonly property color glassHighlight: Qt.rgba(1, 1, 1, 0.12)
+    // Teal secondary (Neon Coast): info, links, secondary highlights. Elsewhere the accent.
+    readonly property color teal: neonCoast ? "#2EE6D6" : accent
+    // Drop shadows: deep cobalt in Neon Coast, black elsewhere (the previous literals).
+    function shadow(a) { return neonCoast ? Qt.rgba(0.008, 0.024, 0.141, a) : Qt.rgba(0, 0, 0, a) }
 
     // Ink-tinted translucent overlay: replaces raw Qt.rgba(1,1,1,a) across controls
     // so hovers, tracks, dividers and selection rings stay crisp in light mode too.
     function tint(a) {
         return light ? Qt.rgba(0.059, 0.090, 0.165, a)
+             : neonCoast ? Qt.rgba(1.0, 0.94, 0.98, a)
              : dusk  ? Qt.rgba(0.92, 0.88, 1.0, a)
                      : Qt.rgba(1, 1, 1, a)
     }
@@ -53,6 +76,8 @@ QtObject {
             const v = Math.max(216, Math.min(252, Math.round(252 - avg * 0.55)))
             return Qt.rgba(Math.max(0, v - 3) / 255, Math.max(0, v - 1) / 255, Math.min(255, v + 2) / 255, alpha)
         }
+        if (neonCoast)  // neutral greys pulled toward the cobalt night
+            return Qt.rgba(Math.max(0, r - 4) / 255, Math.max(0, g - 2) / 255, Math.min(255, b + 30) / 255, alpha)
         return dusk ? Qt.rgba(Math.min(255, r + 2) / 255, Math.max(0, g - 1) / 255, Math.min(255, b + 14) / 255, alpha)
                     : Qt.rgba(r / 255, g / 255, b / 255, alpha)
     }
@@ -69,9 +94,11 @@ QtObject {
     // rather than compositing over its fill (low-alpha dark borders produce a
     // dark halo around the outer perimeter).
     readonly property color barBg: light ? Qt.rgba(0.969, 0.976, 0.988, 0.96)
+                                 : neonCoast ? Qt.rgba(0.055, 0.071, 0.212, 0.92)
                                  : dusk ? Qt.rgba(0.094, 0.082, 0.157, 0.92)
                                         : Qt.rgba(0.082, 0.084, 0.102, 0.92)
     readonly property color barBorder: light ? Qt.rgba(0.835, 0.863, 0.906, 0.96)
+                                     : neonCoast ? Qt.rgba(0.30, 0.18, 0.40, 0.94)
                                      : dusk ? Qt.rgba(0.28, 0.25, 0.36, 0.94)
                                             : Qt.rgba(0.22, 0.23, 0.27, 0.94)
     readonly property color barPlayBg: light ? "#161922" : "#FFFFFF"
@@ -81,14 +108,16 @@ QtObject {
     readonly property color seekThumbBorder: light ? accent : "transparent"
 
     // --- text -------------------------------------------------------------
-    readonly property color t1: light ? "#14171F" : dusk ? "#F7F4FC" : "#F3F3F5"
+    readonly property color t1: light ? "#14171F" : neonCoast ? "#FFF5FA" : dusk ? "#F7F4FC" : "#F3F3F5"
     readonly property color t2: light ? Qt.rgba(0.078, 0.090, 0.122, 0.68)
+                              : neonCoast ? Qt.rgba(1, 0.925, 0.965, 0.72)
                               : dusk ? Qt.rgba(0.969, 0.957, 0.988, 0.64) : Qt.rgba(0.953, 0.953, 0.961, 0.62)
     // Tertiary text (hints, notes, placeholders) at 11-12 px: 0.40/0.38 gave
     // 3.3-3.6:1 on card2 and popovers, under the 4.5:1 body-text minimum;
     // 0.50 reaches 4.6-4.9:1 on card, card2, card3, popover and dialog in dark
     // palettes and stays well below t2.
     readonly property color t3: light ? Qt.rgba(0.078, 0.090, 0.122, 0.46)
+                              : neonCoast ? Qt.rgba(1, 0.886, 0.941, 0.56)  // brief: 0.48 (3.8:1); 0.56 reaches 4.6:1 on every surface and on glass
                               : dusk ? Qt.rgba(0.969, 0.957, 0.988, 0.50) : Qt.rgba(0.953, 0.953, 0.961, 0.50)
 
     // --- accent and state -------------------------------------------------
@@ -96,33 +125,38 @@ QtObject {
     // "white" (monochrome glow in dark; refined graphite ink in light).
     property string accentName: "orange"
     readonly property bool accentWhite: accentName === "white"
-    readonly property color accent: accentWhite ? (light ? "#1A1E28" : dusk ? "#FFF6FB" : "#F3F3F5")
-                                  : (light ? "#E56717" : dusk ? "#F287A7" : "#FF8A3D")
-    readonly property color accentInk: accentWhite ? (light ? "#FFFFFF" : dusk ? "#1E0B1A" : "#0B0B0E")
-                                     : (light ? "#FFFFFF" : dusk ? "#2A0B1E" : "#1B0E04")
+    readonly property color accent: accentWhite ? (light ? "#1A1E28" : neonCoast ? "#FFF5FA" : dusk ? "#FFF6FB" : "#F3F3F5")
+                                  : (light ? "#E56717" : neonCoast ? "#FF3D9A" : dusk ? "#F287A7" : "#FF8A3D")
+    readonly property color accentInk: accentWhite ? (light ? "#FFFFFF" : neonCoast ? "#1C0418" : dusk ? "#1E0B1A" : "#0B0B0E")
+                                     : (light ? "#FFFFFF" : neonCoast ? "#1C0418" : dusk ? "#2A0B1E" : "#1B0E04")
     readonly property color accentSoft: accentWhite ? (light ? Qt.rgba(0.102, 0.118, 0.157, 0.10) : Qt.rgba(1, 1, 1, 0.1))
                                       : light ? Qt.rgba(0.898, 0.404, 0.090, 0.12)
+                                      : neonCoast ? Qt.rgba(1, 0.239, 0.604, 0.16)
                                       : dusk ? Qt.rgba(0.949, 0.529, 0.655, 0.15) : Qt.rgba(1, 0.541, 0.239, 0.14)
-    readonly property color accentGlow: accentWhite ? (light ? Qt.rgba(0.102, 0.118, 0.157, 0.24) : dusk ? Qt.rgba(0.96, 0.62, 0.82, 0.42) : Qt.rgba(1, 1, 1, 0.35))
+    readonly property color accentGlow: accentWhite ? (light ? Qt.rgba(0.102, 0.118, 0.157, 0.24) : neonCoast ? Qt.rgba(1, 0.96, 0.98, 0.40) : dusk ? Qt.rgba(0.96, 0.62, 0.82, 0.42) : Qt.rgba(1, 1, 1, 0.35))
                                       : light ? Qt.rgba(0.898, 0.404, 0.090, 0.30)
+                                      : neonCoast ? Qt.rgba(1, 0.239, 0.604, 0.40)
                                       : dusk ? Qt.rgba(0.949, 0.529, 0.655, 0.38) : Qt.rgba(1, 0.541, 0.239, 0.35)
     // The sunset accent fills as a gradient (VAccentFill.qml): peach -> pink,
     // on to lilac along the seek bars.
-    readonly property bool accentGradient: dusk && !accentWhite
-    readonly property color accentFrom: "#F0B17B"
-    readonly property color accentTo: "#EF6FA3"
-    readonly property color accentFar: "#BB96F3"
+    // Neon Coast: sunset orange -> hot pink -> cobalt.
+    readonly property bool accentGradient: (dusk || neonCoast) && !accentWhite
+    readonly property color accentFrom: neonCoast ? "#FF7A2F" : "#F0B17B"
+    readonly property color accentTo: neonCoast ? "#FF2E88" : "#EF6FA3"
+    readonly property color accentFar: neonCoast ? "#3D5AFE" : "#BB96F3"
     // 设置 → 背景渐变强度: 0 none, 1 light (the design default), 2 medium.
     property int backdropLevel: 1
-    readonly property string backdropImage: (dusk ? "backdrop-dusk" : light ? "backdrop-light" : "backdrop")
+    readonly property string backdropImage: (neonCoast ? "backdrop-neoncoast" : dusk ? "backdrop-dusk" : light ? "backdrop-light" : "backdrop")
                                           + (backdropLevel === 2 ? "-strong" : "") + ".png"
-    // The logo: neon gradient gamepad in dusk, deep graphite in light, original white in classic.
+    // The logo: neon gradient gamepad in dusk, deep graphite in light, original white in
+    // classic and Neon Coast (Veyra's own logo, not recoloured: white reads best on cobalt).
     readonly property string logoImage: dusk ? "logo-dusk.png" : light ? "logo-light.png" : "logo.png"
     readonly property color ok: light ? "#16A34A" : dusk ? "#5ED4B2" : "#3DDC84"
     readonly property color okGlow: light ? Qt.rgba(0.086, 0.639, 0.290, 0.14)
                                   : dusk ? Qt.rgba(0.369, 0.831, 0.698, 0.16) : Qt.rgba(0.239, 0.863, 0.518, 0.16)
-    readonly property color warn: light ? "#D97706" : "#F5C84B"
-    readonly property color warnGlow: light ? Qt.rgba(0.851, 0.467, 0.024, 0.14) : Qt.rgba(0.961, 0.784, 0.294, 0.16)
+    readonly property color warn: light ? "#D97706" : neonCoast ? "#FFC447" : "#F5C84B"
+    readonly property color warnGlow: light ? Qt.rgba(0.851, 0.467, 0.024, 0.14) : neonCoast ? Qt.rgba(1, 0.769, 0.278, 0.16)
+                                    : Qt.rgba(0.961, 0.784, 0.294, 0.16)
     readonly property color err: light ? "#DC2626" : "#FF5D5D"
     readonly property color errGlow: light ? Qt.rgba(0.863, 0.149, 0.149, 0.14) : Qt.rgba(1, 0.365, 0.365, 0.16)
     readonly property color exp: light ? "#7C3AED" : "#B79BFF"
@@ -145,7 +179,9 @@ QtObject {
 
     // --- motion (--spring / --spring-soft / --out) ------------------------
     property bool reduced: false
-    function d(ms) { return reduced ? 0 : ms }
+    // Neon Coast moves crisply: transitions of 200-600 ms run at 200 ms (no bounce, see
+    // spring below). Longer loops (breathing, intros) and short ones keep their length.
+    function d(ms) { return reduced ? 0 : neonCoast && ms > 200 && ms <= 600 ? 200 : ms }
 
     readonly property int durFast: 150
     readonly property int durNormal: 240
@@ -160,11 +196,12 @@ QtObject {
         }
         return out
     }
-    readonly property var spring: linearEasing([
+    // Neon Coast: the plain ease-out curve instead of the overshooting springs.
+    readonly property var spring: neonCoast ? easeOut : linearEasing([
         [0, 0], [0.0105, 0.009], [0.021, 0.035], [0.044, 0.141], [0.129, 0.723],
         [0.167, 0.938], [0.202, 1.017], [0.24, 1.043],
         [0.441, 0.99], [0.607, 1.001], [1, 1]])
-    readonly property var springSoft: linearEasing([
+    readonly property var springSoft: neonCoast ? easeOut : linearEasing([
         [0, 0], [0.016, 0.02], [0.032, 0.08], [0.075, 0.3], [0.17, 0.84],
         [0.25, 1.01], [0.31, 1.025], [0.45, 1.004], [1, 1]])
     readonly property var easeOut: [0.2, 0.8, 0.2, 1.0, 1.0, 1.0]

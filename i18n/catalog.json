@@ -49817,18 +49817,18 @@
       "tr": "Klasik"
     },
     {
-      "zh": "经典：黑灰暗房配色（默认）；浅色：低眩光纸白配色；日落：深靛紫与日落渐变",
+      "zh": "经典：黑灰暗房配色（默认）；浅色：低眩光纸白配色；日落：深靛紫与日落渐变；霓虹海岸：钴蓝夜色、粉色霓虹与玻璃面板",
       "src": "qml/SettingsPage.qml",
-      "zh-TW": "經典：黑灰暗房配色（預設）；淺色：低眩光紙白配色；日落：深靛紫與日落漸層",
-      "en": "Classic: black-grey studio dark (default); Light: low-glare alabaster paper; Dusk: deep indigo with sunset gradient",
-      "ja": "クラシック：黒グレーのダーク配色（既定）／ライト：低グレアのペーパー配色／夕暮れ：濃藍と夕焼けグラデーション",
-      "ko": "클래식: 블랙-그레이 다크룸(기본값); 라이트: 저눈부심 페이퍼 라이트; 노을: 딥 인디고와 노을 그라데이션",
-      "es": "Clásico: oscuro negro-gris (predeterminado); Claro: papel de bajo deslumbramiento; Atardecer: índigo con degradado cálido",
-      "fr": "Classique : sombre noir-gris (par défaut) ; Clair : papier anti-éblouissement ; Crépuscule : indigo avec dégradé coucher de soleil",
-      "de": "Klassisch: Schwarz-Grau (Standard); Hell: blendfreies Papierweiß; Abendrot: Tiefindigo mit Sonnenuntergangsverlauf",
-      "pt-BR": "Clássico: escuro preto-cinza (padrão); Claro: papel de baixo brilho; Pôr do sol: índigo com gradiente",
-      "ru": "Классическая: тёмная чёрно-серая (по умолчанию); Светлая: мягкая бумажная; Закат: тёмный индиго с градиентом",
-      "tr": "Klasik: siyah-gri stüdyo koyu (varsayılan); Açık: düşük parlamalı kağıt beyazı; Gün Batımı: koyu çivit ve gün batımı geçişi"
+      "zh-TW": "經典：黑灰暗房配色（預設）；淺色：低眩光紙白配色；日落：深靛紫與日落漸層；霓虹海岸：鈷藍夜色、粉色霓虹與玻璃面板",
+      "en": "Classic: black-grey studio dark (default); Light: low-glare alabaster paper; Dusk: deep indigo with sunset gradient; Neon Coast: cobalt night, pink neon and glass panels",
+      "ja": "クラシック：黒グレーのダーク配色（既定）／ライト：低グレアのペーパー配色／夕暮れ：濃藍と夕焼けグラデーション／ネオンコースト：コバルトの夜とピンクのネオン、ガラスパネル",
+      "ko": "클래식: 블랙-그레이 다크룸(기본값); 라이트: 저눈부심 페이퍼 라이트; 노을: 딥 인디고와 노을 그라데이션; 네온 코스트: 코발트 밤하늘, 핑크 네온과 유리 패널",
+      "es": "Clásico: oscuro negro-gris (predeterminado); Claro: papel de bajo deslumbramiento; Atardecer: índigo con degradado cálido; Costa Neón: noche cobalto, neón rosa y paneles de cristal",
+      "fr": "Classique : sombre noir-gris (par défaut) ; Clair : papier anti-éblouissement ; Crépuscule : indigo avec dégradé coucher de soleil ; Côte néon : nuit cobalt, néon rose et panneaux en verre",
+      "de": "Klassisch: Schwarz-Grau (Standard); Hell: blendfreies Papierweiß; Abendrot: Tiefindigo mit Sonnenuntergangsverlauf; Neonküste: Kobaltnacht, pinkes Neon und Glasflächen",
+      "pt-BR": "Clássico: escuro preto-cinza (padrão); Claro: papel de baixo brilho; Pôr do sol: índigo com gradiente; Costa Neon: noite cobalto, neon rosa e painéis de vidro",
+      "ru": "Классическая: тёмная чёрно-серая (по умолчанию); Светлая: мягкая бумажная; Закат: тёмный индиго с градиентом; Неоновый берег: кобальтовая ночь, розовый неон и стеклянные панели",
+      "tr": "Klasik: siyah-gri stüdyo koyu (varsayılan); Açık: düşük parlamalı kağıt beyazı; Gün Batımı: koyu çivit ve gün batımı geçişi; Neon Sahil: kobalt gece, pembe neon ve cam paneller"
     },
     {
       "zh": "结束 PlayStation 串流",
@@ -62137,6 +62137,20 @@
       "tr": "Yeniden bağlanılıyor"
     },
     {
+      "zh": "钴蓝夜空与粉橙地平线的渐变强度，带抖动防色带",
+      "src": "qml/SettingsPage.qml",
+      "zh-TW": "鈷藍夜空與粉橙地平線的漸層強度，帶抖動以防色帶",
+      "en": "Strength of the cobalt night sky and pink-orange horizon gradient, dithered against banding",
+      "ja": "コバルトの夜空とピンクオレンジの地平線グラデーションの強さ（バンディング防止のディザ付き）",
+      "ko": "코발트 밤하늘과 핑크·오렌지 지평선 그라데이션의 강도입니다. 디더링으로 색 띠를 줄입니다.",
+      "es": "Intensidad del degradado de cielo nocturno cobalto y horizonte rosa anaranjado, con tramado contra bandas",
+      "fr": "Intensité du dégradé ciel de nuit cobalt et horizon rose-orangé, tramé contre les bandes",
+      "de": "Stärke des Verlaufs aus kobaltblauem Nachthimmel und rosa-orangem Horizont, mit Dithering gegen Banding",
+      "pt-BR": "Intensidade do gradiente de céu noturno cobalto e horizonte rosa-alaranjado, com pontilhado contra faixas",
+      "ru": "Сила градиента: кобальтовое ночное небо и розово-оранжевый горизонт, с дизерингом против полос",
+      "tr": "Kobalt gece gökyüzü ve pembe-turuncu ufuk geçişinin gücü; bantlaşmaya karşı titreşimli"
+    },
+    {
       "zh": "链路中固定为最后一步；画布上可移动",
       "src": "qml/NodePage.qml",
       "zh-TW": "鏈路中固定為最後一步；畫布上可移動",
@@ -63409,6 +63423,34 @@
       "pt-BR": "Usa fluxo óptico · Estabiliza folhagem, grades e texto fino",
       "ru": "Через оптический поток · Стабилизирует листву, решётки и мелкий текст",
       "tr": "Optik akış kullanır · Yaprakları, çitleri ve ince metinleri dengeler"
+    },
+    {
+      "zh": "霓虹海岸",
+      "src": "qml/SettingsPage.qml",
+      "zh-TW": "霓虹海岸",
+      "en": "Neon Coast",
+      "ja": "ネオンコースト",
+      "ko": "네온 코스트",
+      "es": "Costa Neón",
+      "fr": "Côte néon",
+      "de": "Neonküste",
+      "pt-BR": "Costa Neon",
+      "ru": "Неоновый берег",
+      "tr": "Neon Sahil"
+    },
+    {
+      "zh": "霓虹渐变",
+      "src": "qml/SettingsPage.qml",
+      "zh-TW": "霓虹漸層",
+      "en": "Neon gradient",
+      "ja": "ネオングラデーション",
+      "ko": "네온 그라데이션",
+      "es": "Degradado neón",
+      "fr": "Dégradé néon",
+      "de": "Neonverlauf",
+      "pt-BR": "Gradiente neon",
+      "ru": "Неоновый градиент",
+      "tr": "Neon geçişi"
     },
     {
       "zh": "静止优先（文字更稳）",

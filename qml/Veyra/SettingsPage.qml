@@ -75,9 +75,10 @@ VPage {
         anchors.bottomMargin: 14
         width: 220
         radius: Theme.rCard
-        color: Theme.card
+        color: Theme.glass
         border.width: 1
         border.color: Theme.stroke
+        VGlass {}
 
         Flickable {
             id: navScroll
@@ -155,10 +156,11 @@ VPage {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 14
         radius: Theme.rCard
-        color: Theme.card
+        color: Theme.glass
         border.width: 1
         border.color: Theme.stroke
         clip: true
+        VGlass {}
 
         Flickable {
             id: settingsBodyScroll
@@ -198,18 +200,21 @@ VPage {
                         }
                     }
                     VGroup {
-                        // 经典 (default), 浅色 (light paper), or 日落 (dusk twilight).
+                        // 经典 (default), 浅色 (light paper), 日落 (dusk twilight) or 霓虹海岸
+                        // (Neon Coast, fork: cobalt night with hot-pink neon on glass).
                         VRow {
                             label: qsTr("界面配色")
-                            hint: qsTr("经典：黑灰暗房配色（默认）；浅色：低眩光纸白配色；日落：深靛紫与日落渐变")
+                            hint: qsTr("经典：黑灰暗房配色（默认）；浅色：低眩光纸白配色；日落：深靛紫与日落渐变；霓虹海岸：钴蓝夜色、粉色霓虹与玻璃面板")
                             VSeg {
                                 objectName: "set-palette"
                                 options: [
                                     { id: "classic", label: qsTr("经典") },
                                     { id: "light", label: qsTr("浅色") },
-                                    { id: "dusk", label: qsTr("日落") }
+                                    { id: "dusk", label: qsTr("日落") },
+                                    { id: "neoncoast", label: qsTr("霓虹海岸") }
                                 ]
-                                current: (veyra.preferences.palette === "light" || veyra.preferences.palette === "dusk")
+                                current: (veyra.preferences.palette === "light" || veyra.preferences.palette === "dusk"
+                                          || veyra.preferences.palette === "neoncoast")
                                          ? veyra.preferences.palette : "classic"
                                 onPicked: id => veyra.setPreference("palette", id)
                             }
@@ -258,16 +263,17 @@ VPage {
                                 objectName: "set-accent"
                                 spacing: 10
                                 Repeater {
-                                    model: [{ id: "orange", c: "#FF8A3D", lightC: "#E56717", tip: qsTr("橙色"), lightTip: qsTr("琥珀橙"), duskTip: qsTr("日落渐变") },
-                                            { id: "white", c: "#F3F3F5", lightC: "#1A1E28", tip: qsTr("白色光晕"), lightTip: qsTr("石墨黑"), duskTip: qsTr("白色光晕") }]
+                                    model: [{ id: "orange", c: "#FF8A3D", lightC: "#E56717", tip: qsTr("橙色"), lightTip: qsTr("琥珀橙"), duskTip: qsTr("日落渐变"), neonTip: qsTr("霓虹渐变") },
+                                            { id: "white", c: "#F3F3F5", lightC: "#1A1E28", tip: qsTr("白色光晕"), lightTip: qsTr("石墨黑"), duskTip: qsTr("白色光晕"), neonTip: qsTr("白色光晕") }]
                                     delegate: Rectangle {
                                         id: swatch
                                         required property var modelData
                                         readonly property bool on: (veyra.preferences.accent || "orange") === modelData.id
                                         objectName: "set-accent-" + modelData.id
                                         width: 24; height: 24; radius: 12
-                                        color: Theme.dusk ? "#FFF6FB" : Theme.light ? modelData.lightC : modelData.c
-                                        gradient: Theme.dusk && modelData.id === "orange" ? sunset : undefined
+                                        color: Theme.neonCoast ? "#FFF5FA" : Theme.dusk ? "#FFF6FB" : Theme.light ? modelData.lightC : modelData.c
+                                        // The palette, not Theme.accentGradient: that is off while white is picked.
+                                        gradient: (Theme.dusk || Theme.neonCoast) && modelData.id === "orange" ? sunset : undefined
                                         Gradient {
                                             id: sunset
                                             orientation: Gradient.Horizontal
@@ -281,7 +287,8 @@ VPage {
                                         HoverHandler { id: swHover; cursorShape: Qt.PointingHandCursor }
                                         TapHandler { onTapped: veyra.setPreference("accent", modelData.id) }
                                         ToolTip.visible: swHover.hovered
-                                        ToolTip.text: Theme.dusk ? modelData.duskTip : Theme.light ? modelData.lightTip : modelData.tip
+                                        ToolTip.text: Theme.neonCoast ? modelData.neonTip : Theme.dusk ? modelData.duskTip
+                                                      : Theme.light ? modelData.lightTip : modelData.tip
                                     }
                                 }
                             }
@@ -306,7 +313,8 @@ VPage {
                         }
                         VRow {
                             label: qsTr("背景渐变强度")
-                            hint: Theme.dusk ? qsTr("日落天空的渐变强度，带抖动防色带")
+                            hint: Theme.neonCoast ? qsTr("钴蓝夜空与粉橙地平线的渐变强度，带抖动防色带")
+                                : Theme.dusk ? qsTr("日落天空的渐变强度，带抖动防色带")
                                 : Theme.light ? qsTr("浅色纸白底上的柔和光影与抖动（防色带）")
                                 : qsTr("深黑底上的极轻渐变与抖动（防色带）")
                             VSeg {

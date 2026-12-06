@@ -111,7 +111,8 @@ VPage {
         x: root.geometry.left.x; y: root.geometry.left.y
         width: root.geometry.left.width; height: root.geometry.left.height
         visible: !root.compact || root.compactTab === 0
-        radius: Theme.rCard; color: Theme.card; border.color: Theme.stroke
+        radius: Theme.rCard; color: Theme.glass; border.color: Theme.stroke
+        VGlass {}
         RowLayout {
             id: queueHead
             x: 10; y: 10; width: parent.width - 20; height: 30; spacing: 5
@@ -222,7 +223,8 @@ VPage {
         x: root.geometry.settings.x; y: root.geometry.settings.y
         width: root.geometry.settings.width; height: root.geometry.settings.height
         visible: !root.compact || root.compactTab === 2
-        radius: Theme.rCard; color: Theme.card; border.color: Theme.stroke
+        radius: Theme.rCard; color: Theme.glass; border.color: Theme.stroke
+        VGlass {}
         Basic.ScrollView {
             id: settingsScroll
             objectName: "export-settings-scroll"
@@ -349,7 +351,8 @@ VPage {
         objectName: "export-footer"
         x: root.geometry.footer.x; y: root.geometry.footer.y
         width: root.geometry.footer.width; height: root.geometry.footer.height
-        radius: Theme.rCard; color: Theme.card; border.color: Theme.stroke
+        radius: Theme.rCard; color: Theme.glass; border.color: Theme.stroke
+        VGlass {}
         ColumnLayout {
             anchors.fill: parent; anchors.margins: root.compact ? 6 : 10; spacing: 5
             Text { objectName: "export-status"; Layout.fillWidth: true; visible: !root.compact; text: veyra.exportStatus; color: Theme.t2; font.family: Theme.fontUi; font.pixelSize: 11; elide: Text.ElideRight; ToolTip.text: text; ToolTip.visible: statusHover.hovered; HoverHandler { id: statusHover } }

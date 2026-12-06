@@ -1043,9 +1043,10 @@ VPage {
             // below the minimum is clamped and would squeeze the other cards.
             Layout.preferredWidth: 210
             radius: Theme.rCard
-            color: Theme.card
+            color: Theme.glass
             border.width: 1
             border.color: Theme.stroke
+            VGlass {}
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 14
@@ -1155,9 +1156,10 @@ VPage {
             Layout.fillHeight: true
             Layout.preferredWidth: 300
             radius: Theme.rCard
-            color: Theme.card
+            color: Theme.glass
             border.width: 1
             border.color: Theme.stroke
+            VGlass {}
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 14
@@ -1293,9 +1295,10 @@ VPage {
             Layout.fillHeight: true
             Layout.preferredWidth: 230
             radius: Theme.rCard
-            color: Theme.card
+            color: Theme.glass
             border.width: 1
             border.color: Theme.stroke
+            VGlass {}
             ColumnLayout {
                 id: meter3Content
                 anchors.fill: parent
@@ -1471,10 +1474,11 @@ VPage {
         anchors.bottomMargin: 14
         width: vwrap.width
         radius: Theme.rCard
-        color: Theme.card
+        color: Theme.glass
         border.width: 1
         border.color: Theme.stroke
         clip: true
+        VGlass {}
 
         RowLayout {
             anchors.fill: parent
@@ -1728,10 +1732,12 @@ VPage {
         anchors.bottomMargin: 14
         width: root.overlay ? 376 : root.inspectorWidth
         radius: Theme.rCard
-        color: Theme.card
+        // Opaque while it covers the fullscreen picture (a translucent cover shows black).
+        color: insp.videoCover ? Theme.card : Theme.glass
         border.width: 1
         border.color: Theme.stroke
         clip: true
+        VGlass {}
         // Quick-adjust: the same panel on the left edge of the fullscreen picture.
         states: State {
             name: "overlay"

@@ -96,12 +96,12 @@ VPage {
                 anchors.fill: logoImg
                 visible: !root.introHold && !Theme.light
                 shadowEnabled: true
-                shadowColor: Theme.dusk ? "#F396CE" : "#FFFFFF"
+                shadowColor: Theme.dusk ? "#F396CE" : Theme.neonCoast ? "#FF3D9A" : "#FFFFFF"
                 shadowHorizontalOffset: 0
                 shadowVerticalOffset: 0
                 blurMax: 64
                 shadowBlur: 0.625 + 0.3125 * mark.breath
-                shadowOpacity: (Theme.dusk ? 0.22 : 0.35) + 0.2 * mark.breath
+                shadowOpacity: (Theme.dusk ? 0.22 : Theme.neonCoast ? 0.30 : 0.35) + 0.2 * mark.breath
             }
         }
 
@@ -268,10 +268,11 @@ VPage {
                     width: slot.width
                     height: slot.height
                     radius: Theme.rCard
-                    color: cardHover.hovered ? Theme.card2 : Theme.card
+                    color: cardHover.hovered ? Theme.glass2 : Theme.glass
                     border.width: 1
                     border.color: activeFocus ? Theme.accent : cardHover.hovered ? Theme.stroke2 : Theme.stroke
                     activeFocusOnTab: true
+                    VGlass { lit: srcCard.activeFocus }
                     Accessible.role: Accessible.Button
                     Accessible.name: sourceTitle.text
                     Accessible.description: sourceSubtitle.text

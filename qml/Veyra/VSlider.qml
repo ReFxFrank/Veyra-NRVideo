@@ -178,7 +178,7 @@ Item {
             anchors.fill: parent
             scale: knob.scale
             shadowEnabled: true
-            shadowColor: Qt.rgba(0, 0, 0, 0.5)
+            shadowColor: Theme.shadow(0.5)
             shadowVerticalOffset: 2
             shadowBlur: 0.5
             blurMax: 12

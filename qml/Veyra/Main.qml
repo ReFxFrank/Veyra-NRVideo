@@ -1739,6 +1739,7 @@ Window {
         }
         if (root.test.menu !== undefined) testMenuTimer.start()
         if (root.test.fullBar !== undefined) testFullTimer.start()
+        // Neon Coast has no intro of its own: it keeps the classic one (the same white logo).
         const activePalette = (veyra.preferences.palette === "light" || veyra.preferences.palette === "dusk")
                               ? veyra.preferences.palette : "classic"
         if (veyra.preferences.introAnimation !== false

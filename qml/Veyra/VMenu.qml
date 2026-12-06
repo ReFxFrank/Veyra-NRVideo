@@ -211,7 +211,7 @@ Popup {
                     source: shadowSrc
                     anchors.fill: shadowSrc
                     shadowEnabled: true
-                    shadowColor: Qt.rgba(0, 0, 0, 0.8)
+                    shadowColor: Theme.shadow(0.8)
                     shadowBlur: 1.0
                     blurMax: 50
                     shadowVerticalOffset: 24

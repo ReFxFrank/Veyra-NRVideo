@@ -66,7 +66,7 @@ Rectangle {
             anchors.fill: parent
             visible: indicator.visible
             shadowEnabled: true
-            shadowColor: Qt.rgba(0, 0, 0, 0.35)
+            shadowColor: Theme.shadow(0.35)
             shadowVerticalOffset: 4
             shadowHorizontalOffset: 0
             blurMax: 16

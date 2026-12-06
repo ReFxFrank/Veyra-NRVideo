@@ -19,7 +19,10 @@ Item {
                 {tag:"classic-strong", palette:"classic", level:2, light:false},
                 {tag:"light-flat", palette:"light", level:0, light:true},
                 {tag:"light-gradient", palette:"light", level:1, light:true},
-                {tag:"light-strong", palette:"light", level:2, light:true}
+                {tag:"light-strong", palette:"light", level:2, light:true},
+                {tag:"neoncoast-flat", palette:"neoncoast", level:0, light:false},
+                {tag:"neoncoast-gradient", palette:"neoncoast", level:1, light:false},
+                {tag:"neoncoast-strong", palette:"neoncoast", level:2, light:false}
             ]
         }
         function test_opaque_background(data) {
