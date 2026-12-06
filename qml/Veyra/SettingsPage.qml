@@ -891,9 +891,10 @@ VPage {
                                 if (n.error) return n.error
                                 if (!n.enabled) return n.installed ? qsTr("已关闭") : qsTr("已关闭；未检测到 NDI Runtime")
                                 if (n.state === "starting") return qsTr("正在启动…")
+                                // n.receivers is NDI's connection count (a receiver usually opens two)
                                 if (!(n.receivers > 0)) return qsTr("已开启：%1，等待接收端连接").arg(n.sourceName)
                                 if (!(n.width > 0)) return qsTr("已开启：%1，等待处理后的画面").arg(n.sourceName)
-                                return qsTr("%1 · %2 个接收端 · %3 × %4 · 已发送 %5 帧 · 跳过 %6 帧")
+                                return qsTr("%1 · %2 个连接 · %3 × %4 · 已发送 %5 帧 · 跳过 %6 帧")
                                        .arg(n.sourceName).arg(n.receivers).arg(n.width).arg(n.height).arg(n.frames).arg(n.dropped)
                             }
                         }

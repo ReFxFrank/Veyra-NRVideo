@@ -295,7 +295,7 @@ void NdiOutput::State::run(){
                 receivers=count;
                 if(!before)needPicture=true;
                 if(!count){release();loggedW=loggedH=0;}
-                log::info("ndi",std::format("receivers {} -> {}",before,count));
+                log::info("ndi",std::format("connections {} -> {}",before,count));
             }
         }
         // Pictures, in record order.
@@ -371,7 +371,7 @@ void NdiOutput::State::run(){
         }
         if(sender&&receivers.load()&&now-lastReport>=100000000){
             const double seconds=double(now-lastReport)/1e7;
-            log::info("ndi",std::format("sent receivers={} {}x{} video={:.1f}fps dropped={} audioBlocks={:.1f}/s audioChannels={} audioDropped={} frames={}",
+            log::info("ndi",std::format("sent connections={} {}x{} video={:.1f}fps dropped={} audioBlocks={:.1f}/s audioChannels={} audioDropped={} frames={}",
                 receivers.load(),width.load(),height.load(),double(frames-reportFrames)/seconds,dropped-reportDropped,
                 double(audioBlocks-reportAudio)/seconds,audioChannels.load(),audioDropped.load(),frames.load()));
             lastReport=now;reportFrames=frames;reportDropped=dropped;reportAudio=audioBlocks;

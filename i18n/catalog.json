@@ -1065,18 +1065,18 @@
       "tr": "%1 Hz sabit yenileme · Ekran kilidi etkin"
     },
     {
-      "zh": "%1 · %2 个接收端 · %3 × %4 · 已发送 %5 帧 · 跳过 %6 帧",
+      "zh": "%1 · %2 个连接 · %3 × %4 · 已发送 %5 帧 · 跳过 %6 帧",
       "src": "qml/SettingsPage.qml",
-      "zh-TW": "%1 · %2 個接收端 · %3 × %4 · 已傳送 %5 幀 · 略過 %6 幀",
-      "en": "%1 · %2 receiver(s) · %3 × %4 · %5 frames sent · %6 skipped",
-      "ja": "%1 · 受信側 %2 · %3 × %4 · 送信 %5 フレーム · スキップ %6 フレーム",
-      "ko": "%1 · 수신 측 %2개 · %3 × %4 · %5프레임 전송 · %6프레임 건너뜀",
-      "es": "%1 · %2 receptor(es) · %3 × %4 · %5 fotogramas enviados · %6 omitidos",
-      "fr": "%1 · %2 récepteur(s) · %3 × %4 · %5 images envoyées · %6 ignorées",
-      "de": "%1 · %2 Empfänger · %3 × %4 · %5 Bilder gesendet · %6 übersprungen",
-      "pt-BR": "%1 · %2 receptor(es) · %3 × %4 · %5 quadros enviados · %6 ignorados",
-      "ru": "%1 · получателей: %2 · %3 × %4 · отправлено кадров: %5 · пропущено: %6",
-      "tr": "%1 · %2 alıcı · %3 × %4 · %5 kare gönderildi · %6 atlandı"
+      "zh-TW": "%1 · %2 個連線 · %3 × %4 · 已傳送 %5 幀 · 略過 %6 幀",
+      "en": "%1 · %2 connection(s) · %3 × %4 · %5 frames sent · %6 skipped",
+      "ja": "%1 · 接続 %2 · %3 × %4 · 送信 %5 フレーム · スキップ %6 フレーム",
+      "ko": "%1 · 연결 %2개 · %3 × %4 · %5프레임 전송 · %6프레임 건너뜀",
+      "es": "%1 · %2 conexión(es) · %3 × %4 · %5 fotogramas enviados · %6 omitidos",
+      "fr": "%1 · %2 connexion(s) · %3 × %4 · %5 images envoyées · %6 ignorées",
+      "de": "%1 · %2 Verbindung(en) · %3 × %4 · %5 Bilder gesendet · %6 übersprungen",
+      "pt-BR": "%1 · %2 conexão(ões) · %3 × %4 · %5 quadros enviados · %6 ignorados",
+      "ru": "%1 · соединений: %2 · %3 × %4 · отправлено кадров: %5 · пропущено: %6",
+      "tr": "%1 · %2 bağlantı · %3 × %4 · %5 kare gönderildi · %6 atlandı"
     },
     {
       "zh": "%1 · 去重后约 %2 fps",
