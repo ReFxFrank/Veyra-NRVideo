@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// NDI(R) output (fork-only): the processed frame as limited-range NV12 (BT.709) at the
+// output size the user picked (1080p/1440p/2160p box); below 720 lines BT.601, the
+// matrix NDI receivers assume there. Colour handling is the
+// virtual camera's (VirtualCameraNv12.hlsl): SDR as is, HDR through the 203-nit
+// proxy and one sRGB encoding. Downscaling averages an n x n grid of bilinear
+// taps over each output pixel's footprint (n = ceil(scale), at most 4), so a
+// 4K picture sent at 1080p does not alias the way two-tap bilinear would.
+#include "HdrColor.hlsli"
+Texture2D<float4> rgb : register(t0);
+RWTexture2D<float> yPlane : register(u0);
+RWTexture2D<float2> uvPlane : register(u1);
+cbuffer Constants : register(b0) {
+    uint width; uint height; uint inputWidth; uint inputHeight;
+    uint hdrMode; uint fine; uint contentWidth; uint contentHeight;
+};
+float3 srgb(float3 c){return select(c<=.0031308,12.92*c,1.055*pow(max(c,0),1.0/2.4)-.055);}
+float4 weights(float t){float t2=t*t,t3=t2*t;return float4(-.5*t+t2-.5*t3,1-2.5*t2+1.5*t3,.5*t+2*t2-1.5*t3,-.5*t2+.5*t3);}
+float3 bilinear(float2 p){
+    const int2 last=int2(inputWidth,inputHeight)-1;
+    int2 base=int2(floor(p));float2 t=frac(p);
+    float3 a=rgb[clamp(base,int2(0,0),last)].rgb,b=rgb[clamp(base+int2(1,0),int2(0,0),last)].rgb;
+    float3 c=rgb[clamp(base+int2(0,1),int2(0,0),last)].rgb,d=rgb[clamp(base+int2(1,1),int2(0,0),last)].rgb;
+    return lerp(lerp(a,b,t.x),lerp(c,d,t.x),t.y);
+}
+float3 sampleFrame(uint2 outPixel){
+    outPixel=min(outPixel,uint2(contentWidth-1,contentHeight-1));
+    const int2 last=int2(inputWidth,inputHeight)-1;
+    if(inputWidth==contentWidth&&inputHeight==contentHeight)return rgb[min(outPixel,uint2(last))].rgb;
+    const float2 scale=float2(inputWidth,inputHeight)/float2(contentWidth,contentHeight);
+    if(scale.x>1.001||scale.y>1.001){
+        const uint2 n=clamp(uint2(ceil(scale-.001)),uint2(1,1),uint2(4,4));
+        const float2 step=scale/float2(n);
+        const float2 origin=float2(outPixel)*scale+.5*step-.5;
+        float3 sum=0;
+        for(uint y=0;y<n.y;++y)for(uint x=0;x<n.x;++x)sum+=bilinear(origin+float2(x,y)*step);
+        return sum/float(n.x*n.y);
+    }
+    float2 p=(float2(outPixel)+.5)*scale-.5;
+    if(!(fine&1))return bilinear(p);
+    int2 base=int2(floor(p));float2 t=frac(p);
+    float3 a=rgb[clamp(base,int2(0,0),last)].rgb,b=rgb[clamp(base+int2(1,0),int2(0,0),last)].rgb;
+    float3 c=rgb[clamp(base+int2(0,1),int2(0,0),last)].rgb,d=rgb[clamp(base+int2(1,1),int2(0,0),last)].rgb;
+    float4 wx=weights(t.x),wy=weights(t.y);float3 value=0;
+    [unroll]for(int y=0;y<4;++y)[unroll]for(int x=0;x<4;++x)value+=rgb[clamp(base+int2(x-1,y-1),int2(0,0),last)].rgb*wx[x]*wy[y];
+    return clamp(value,min(min(a,b),min(c,d)),max(max(a,b),max(c,d)));
+}
+float3 inputColor(uint2 p){
+    float3 c=sampleFrame(p);
+    if(hdrMode){
+        if(hdrMode==2)c=HdrDecodePq(c);
+        c=srgb(HdrProxy(c));
+    }
+    return saturate(c);
+}
+// fine bit 0: bicubic upscale; bit 1: BT.601 (SD sizes), else BT.709.
+float3 convert(float3 c){
+    const bool sd=(fine&2)!=0;
+    const float3 k=sd?float3(.299,.587,.114):float3(.2126,.7152,.0722);
+    const float kb=sd?1.772:1.8556,kr=sd?1.402:1.5748;
+    float y=dot(c,k);
+    return float3((16+219*y)/255.0,(128+224*(c.b-y)/kb)/255.0,(128+224*(c.r-y)/kr)/255.0);
+}
+// One thread owns the four luma values and the chroma value of one NV12 block.
+[numthreads(8,8,1)]
+void main(uint3 id:SV_DispatchThreadID){
+    const uint2 p=id.xy*2;
+    if(p.x>=width||p.y>=height)return;
+    const uint2 right=uint2(1,0),down=uint2(0,1);
+    const float3 a=inputColor(p),b=inputColor(p+right);
+    const float3 c=inputColor(p+down),d=inputColor(p+right+down);
+    yPlane[p]=convert(a).x;
+    yPlane[p+right]=convert(b).x;
+    yPlane[p+down]=convert(c).x;
+    yPlane[p+right+down]=convert(d).x;
+    uvPlane[id.xy]=convert((a+b+c+d)*.25).yz;
+}

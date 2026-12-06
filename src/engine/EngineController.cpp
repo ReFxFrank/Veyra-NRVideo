@@ -764,6 +764,11 @@ bool EngineController::setVirtualCamera(bool enabled,uint32_t fps,std::wstring& 
 bool EngineController::uninstallVirtualCamera(std::wstring& error){return virtualCamera_->uninstall(error);}
 bool EngineController::installVirtualCamera(std::wstring& error){return virtualCamera_->installForAllUsers(error);}
 VirtualCameraStatus EngineController::virtualCameraSnapshot()const{return virtualCamera_->status();}
+void EngineController::setNdiOutput(bool enabled,uint32_t maxHeight){
+    if(!enabled){ndiOutput_->stop();return;}
+    ndiOutput_->setMaxHeight(maxHeight);ndiOutput_->start(maxHeight);
+}
+NdiOutputStatus EngineController::ndiOutputSnapshot()const{return ndiOutput_->status();}
 void EngineController::setScreenText(bool enabled,const ScreenTextOptions& options){
     if(enabled)screenText_->start(options);else screenText_->stop();
 }
@@ -1004,6 +1009,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
     if(recorder_->active())recorder_->sessionEnded(L"已切换播放内容，录制已保存");
     replay_->sessionEnded({});
     virtualCamera_->sessionEnded();
+    ndiOutput_->sessionEnded();
     screenText_->sessionEnded();
     auto extension=std::filesystem::path(path).extension().wstring();for(auto& c:extension)c=towlower(c);
     const bool ordinaryFile=!remoteRequest&&!moonlightRequest&&!xboxRequest&&
@@ -2307,7 +2313,7 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
             OnExit resetExit{[&]{finishReset(stop_?diagnostics::ResetOutcome::Cancelled:diagnostics::ResetOutcome::Failed);
                 // The recording ends with the session; its file is finished in the background.
                 recorder_->sessionEnded(stop_?L"播放已停止，录制已保存":L"播放已结束，录制已保存");
-                replay_->sessionEnded({});virtualCamera_->sessionEnded();screenText_->sessionEnded();}};
+                replay_->sessionEnded({});virtualCamera_->sessionEnded();ndiOutput_->sessionEnded();screenText_->sessionEnded();}};
             auto collectTimings=[&]{
                 auto record=[&](const diagnostics::GpuFrameTiming& sample){
                     const auto& fgCost=sample.gpu[size_t(diagnostics::GpuStage::FgBatch)];
@@ -2620,7 +2626,9 @@ void EngineController::run(HWND window,std::wstring path,PlayerOptions options,s
                 veyra::log::info("pacing",std::format("revision={} requested={}/{}/{} effective={}/{}/{} displayQueuePaced={} variableRefresh={} vrrLevel={} vrrSync={}",revision,requested.enabled,unsigned(requested.mode),unsigned(requested.display),presentationEffective.enabled,unsigned(presentationEffective.mode),unsigned(presentationEffective.display),presentationPaced,requested.variableRefresh,gfx::vrrLevel(presenter->displayVrr()),presenter->vrrSync()));
             };
             auto clearFgStepState=[&]{fgLastFull100ns=fgLastStep100ns=fgLastBudgetStep100ns=fgStepSince100ns=0;fgStepEffective=0;fgFullPairsStreak=0;fgStepPairsInStreak=0;fgStepFaster=fgStepMixed=fgStepAutoRegOnly=fgStepLogged=false;};
-            auto drainLivePresentation=[&]{liveDisplayCapacityStalled=false;liveDisplayHistoryResetPending=false;cadence.reset();if(liveScheduler){++presentationDrains;liveScheduler->cancel();pollCompletions();pendingCompletions.clear();}pairLatency.reset();contentLagReserve.reset();lastContentLagReserve100ns=0;vblankNudge100ns=0;clearFullTierBackoff();deadlineMargin.reset();fgRejectionHold.reset();resetDisplayLock();};
+            // Every presentation discontinuity (seek, pause, capture drop, resize) also restarts
+            // the NDI output's picture timing and drops its queued sound.
+            auto drainLivePresentation=[&]{ndiOutput_->discontinuity();liveDisplayCapacityStalled=false;liveDisplayHistoryResetPending=false;cadence.reset();if(liveScheduler){++presentationDrains;liveScheduler->cancel();pollCompletions();pendingCompletions.clear();}pairLatency.reset();contentLagReserve.reset();lastContentLagReserve100ns=0;vblankNudge100ns=0;clearFullTierBackoff();deadlineMargin.reset();fgRejectionHold.reset();resetDisplayLock();};
             const bool preciseDeadlines=GetEnvironmentVariableW(L"VEYRA_TEST_LEGACY_DEADLINE_WAIT",nullptr,0)==0;
             // Files wake on the frame's fence too (capture always has): polling the
             // readiness at 1 ms slices saw it 0.6–1.0 ms (P50) / 1.3–1.7 ms (P95) late.

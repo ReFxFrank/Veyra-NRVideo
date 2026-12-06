@@ -1065,6 +1065,20 @@
       "tr": "%1 Hz sabit yenileme · Ekran kilidi etkin"
     },
     {
+      "zh": "%1 · %2 个接收端 · %3 × %4 · 已发送 %5 帧 · 跳过 %6 帧",
+      "src": "qml/SettingsPage.qml",
+      "zh-TW": "%1 · %2 個接收端 · %3 × %4 · 已傳送 %5 幀 · 略過 %6 幀",
+      "en": "%1 · %2 receiver(s) · %3 × %4 · %5 frames sent · %6 skipped",
+      "ja": "%1 · 受信側 %2 · %3 × %4 · 送信 %5 フレーム · スキップ %6 フレーム",
+      "ko": "%1 · 수신 측 %2개 · %3 × %4 · %5프레임 전송 · %6프레임 건너뜀",
+      "es": "%1 · %2 receptor(es) · %3 × %4 · %5 fotogramas enviados · %6 omitidos",
+      "fr": "%1 · %2 récepteur(s) · %3 × %4 · %5 images envoyées · %6 ignorées",
+      "de": "%1 · %2 Empfänger · %3 × %4 · %5 Bilder gesendet · %6 übersprungen",
+      "pt-BR": "%1 · %2 receptor(es) · %3 × %4 · %5 quadros enviados · %6 ignorados",
+      "ru": "%1 · получателей: %2 · %3 × %4 · отправлено кадров: %5 · пропущено: %6",
+      "tr": "%1 · %2 alıcı · %3 × %4 · %5 kare gönderildi · %6 atlandı"
+    },
+    {
       "zh": "%1 · 去重后约 %2 fps",
       "src": "src/ui/bridge/Status.cpp",
       "zh-TW": "%1 · 去重後約 %2 fps",
@@ -4829,6 +4843,132 @@
       "pt-BR": "Selecione o idioma de origem do MyMemory",
       "ru": "Выберите исходный язык для MyMemory",
       "tr": "MyMemory için bir kaynak dil seçin"
+    },
+    {
+      "zh": "NDI Runtime 无法在这台电脑上初始化",
+      "src": "src/engine/NdiOutput.cpp",
+      "zh-TW": "NDI Runtime 無法在這台電腦上初始化",
+      "en": "The NDI Runtime could not start on this PC.",
+      "ja": "この PC では NDI Runtime を初期化できません。",
+      "ko": "이 PC에서 NDI Runtime을 초기화할 수 없습니다.",
+      "es": "NDI Runtime no se pudo iniciar en este PC.",
+      "fr": "Le NDI Runtime ne peut pas démarrer sur ce PC.",
+      "de": "Die NDI Runtime kann auf diesem PC nicht gestartet werden.",
+      "pt-BR": "O NDI Runtime não pôde ser iniciado neste PC.",
+      "ru": "Не удалось запустить NDI Runtime на этом компьютере.",
+      "tr": "NDI Runtime bu bilgisayarda başlatılamadı."
+    },
+    {
+      "zh": "NDI Runtime 版本过旧，请安装 NDI 6 Runtime",
+      "src": "src/engine/NdiOutput.cpp",
+      "zh-TW": "NDI Runtime 版本過舊，請安裝 NDI 6 Runtime",
+      "en": "The NDI Runtime is too old. Install the NDI 6 Runtime.",
+      "ja": "NDI Runtime が古すぎます。NDI 6 Runtime をインストールしてください。",
+      "ko": "NDI Runtime 버전이 너무 오래되었습니다. NDI 6 Runtime을 설치하세요.",
+      "es": "NDI Runtime es demasiado antiguo. Instala NDI 6 Runtime.",
+      "fr": "Le NDI Runtime est trop ancien. Installez le NDI 6 Runtime.",
+      "de": "Die NDI Runtime ist zu alt. Installieren Sie die NDI 6 Runtime.",
+      "pt-BR": "O NDI Runtime é muito antigo. Instale o NDI 6 Runtime.",
+      "ru": "NDI Runtime слишком старый. Установите NDI 6 Runtime.",
+      "tr": "NDI Runtime çok eski. NDI 6 Runtime'ı yükleyin."
+    },
+    {
+      "zh": "NDI Runtime 的数字签名无效，已拒绝加载",
+      "src": "src/engine/NdiOutput.cpp",
+      "zh-TW": "NDI Runtime 的數位簽章無效，已拒絕載入",
+      "en": "The NDI Runtime has an invalid digital signature and was not loaded.",
+      "ja": "NDI Runtime のデジタル署名が無効なため、読み込みませんでした。",
+      "ko": "NDI Runtime의 디지털 서명이 유효하지 않아 불러오지 않았습니다.",
+      "es": "La firma digital de NDI Runtime no es válida; no se ha cargado.",
+      "fr": "La signature numérique du NDI Runtime n'est pas valide ; il n'a pas été chargé.",
+      "de": "Die digitale Signatur der NDI Runtime ist ungültig; sie wurde nicht geladen.",
+      "pt-BR": "A assinatura digital do NDI Runtime é inválida; ele não foi carregado.",
+      "ru": "Цифровая подпись NDI Runtime недействительна; загрузка отклонена.",
+      "tr": "NDI Runtime'ın dijital imzası geçersiz; yüklenmedi."
+    },
+    {
+      "zh": "NDI 状态",
+      "src": "qml/SettingsPage.qml",
+      "zh-TW": "NDI 狀態",
+      "en": "NDI status",
+      "ja": "NDI の状態",
+      "ko": "NDI 상태",
+      "es": "Estado de NDI",
+      "fr": "État NDI",
+      "de": "NDI-Status",
+      "pt-BR": "Status do NDI",
+      "ru": "Состояние NDI",
+      "tr": "NDI durumu"
+    },
+    {
+      "zh": "NDI 输出尺寸",
+      "src": "qml/SettingsPage.qml",
+      "zh-TW": "NDI 輸出尺寸",
+      "en": "NDI output size",
+      "ja": "NDI 出力サイズ",
+      "ko": "NDI 출력 크기",
+      "es": "Tamaño de salida NDI",
+      "fr": "Taille de sortie NDI",
+      "de": "NDI-Ausgabegröße",
+      "pt-BR": "Tamanho da saída NDI",
+      "ru": "Размер вывода NDI",
+      "tr": "NDI çıkış boyutu"
+    },
+    {
+      "zh": "NDI 输出操作失败，请查看日志",
+      "src": "src/ui/bridge/NdiOutput.cpp",
+      "zh-TW": "NDI 輸出操作失敗，請查看日誌",
+      "en": "NDI output action failed. See the log.",
+      "ja": "NDI 出力の操作に失敗しました。ログを確認してください。",
+      "ko": "NDI 출력 작업에 실패했습니다. 로그를 확인하세요.",
+      "es": "La acción de salida NDI falló. Consulta el registro.",
+      "fr": "L'action de sortie NDI a échoué. Consultez le journal.",
+      "de": "NDI-Ausgabe fehlgeschlagen. Siehe Protokoll.",
+      "pt-BR": "A ação da saída NDI falhou. Veja o log.",
+      "ru": "Сбой действия вывода NDI. См. журнал.",
+      "tr": "NDI çıkış işlemi başarısız. Günlüğe bakın."
+    },
+    {
+      "zh": "NDI 输出：显卡输出初始化失败",
+      "src": "src/engine/NdiOutput.cpp",
+      "zh-TW": "NDI 輸出：顯示卡輸出初始化失敗",
+      "en": "NDI output: the GPU output could not be set up.",
+      "ja": "NDI 出力：GPU 出力を初期化できませんでした。",
+      "ko": "NDI 출력: GPU 출력을 초기화하지 못했습니다.",
+      "es": "Salida NDI: no se pudo preparar la salida de la GPU.",
+      "fr": "Sortie NDI : la sortie GPU n'a pas pu être initialisée.",
+      "de": "NDI-Ausgabe: Die GPU-Ausgabe konnte nicht eingerichtet werden.",
+      "pt-BR": "Saída NDI: não foi possível preparar a saída da GPU.",
+      "ru": "Вывод NDI: не удалось подготовить вывод видеокарты.",
+      "tr": "NDI çıkışı: GPU çıkışı hazırlanamadı."
+    },
+    {
+      "zh": "NDI® 是 Vizrt NDI AB 的注册商标。NDI Runtime 由 Vizrt 提供，请从 ndi.video 下载安装；Veyra 不附带 NDI 文件",
+      "src": "qml/SettingsPage.qml",
+      "zh-TW": "NDI® 是 Vizrt NDI AB 的註冊商標。NDI Runtime 由 Vizrt 提供，請從 ndi.video 下載安裝；Veyra 不附帶 NDI 檔案",
+      "en": "NDI® is a registered trademark of Vizrt NDI AB. The NDI Runtime comes from Vizrt; download it from ndi.video. Veyra does not include any NDI files.",
+      "ja": "NDI® は Vizrt NDI AB の登録商標です。NDI Runtime は Vizrt が提供しています。ndi.video からダウンロードしてインストールしてください。Veyra には NDI のファイルは含まれていません。",
+      "ko": "NDI®는 Vizrt NDI AB의 등록 상표입니다. NDI Runtime은 Vizrt에서 제공하며 ndi.video에서 내려받아 설치하세요. Veyra에는 NDI 파일이 포함되어 있지 않습니다.",
+      "es": "NDI® es una marca registrada de Vizrt NDI AB. NDI Runtime lo proporciona Vizrt; descárgalo desde ndi.video. Veyra no incluye archivos de NDI.",
+      "fr": "NDI® est une marque déposée de Vizrt NDI AB. Le NDI Runtime est fourni par Vizrt ; téléchargez-le sur ndi.video. Veyra n'inclut aucun fichier NDI.",
+      "de": "NDI® ist eine eingetragene Marke der Vizrt NDI AB. Die NDI Runtime stammt von Vizrt; laden Sie sie von ndi.video herunter. Veyra enthält keine NDI-Dateien.",
+      "pt-BR": "NDI® é uma marca registrada da Vizrt NDI AB. O NDI Runtime é fornecido pela Vizrt; baixe-o em ndi.video. O Veyra não inclui arquivos NDI.",
+      "ru": "NDI® — зарегистрированный товарный знак Vizrt NDI AB. NDI Runtime предоставляет Vizrt; скачайте его с ndi.video. Veyra не содержит файлов NDI.",
+      "tr": "NDI®, Vizrt NDI AB'nin tescilli ticari markasıdır. NDI Runtime Vizrt tarafından sağlanır; ndi.video adresinden indirin. Veyra hiçbir NDI dosyası içermez."
+    },
+    {
+      "zh": "NDI® 输出",
+      "src": "qml/SettingsPage.qml",
+      "zh-TW": "NDI® 輸出",
+      "en": "NDI® output",
+      "ja": "NDI® 出力",
+      "ko": "NDI® 출력",
+      "es": "Salida NDI®",
+      "fr": "Sortie NDI®",
+      "de": "NDI®-Ausgabe",
+      "pt-BR": "Saída NDI®",
+      "ru": "Вывод NDI®",
+      "tr": "NDI® çıkışı"
     },
     {
       "zh": "NGX 核心",
@@ -14896,6 +15036,20 @@
       "pt-BR": "Sobre",
       "ru": "О программе",
       "tr": "Hakkında"
+    },
+    {
+      "zh": "关于 NDI®",
+      "src": "qml/SettingsPage.qml",
+      "zh-TW": "關於 NDI®",
+      "en": "About NDI®",
+      "ja": "NDI® について",
+      "ko": "NDI® 정보",
+      "es": "Acerca de NDI®",
+      "fr": "À propos de NDI®",
+      "de": "Über NDI®",
+      "pt-BR": "Sobre o NDI®",
+      "ru": "О NDI®",
+      "tr": "NDI® hakkında"
     },
     {
       "zh": "关机",
@@ -25596,6 +25750,20 @@
       "tr": "Kaynak kareleri akıcı tutmak için kare oluşturma kapatıldı"
     },
     {
+      "zh": "已关闭；未检测到 NDI Runtime",
+      "src": "qml/SettingsPage.qml",
+      "zh-TW": "已關閉；未偵測到 NDI Runtime",
+      "en": "Off. No NDI Runtime found.",
+      "ja": "オフ。NDI Runtime が見つかりません。",
+      "ko": "꺼짐. NDI Runtime을 찾을 수 없습니다.",
+      "es": "Desactivado. No se encontró NDI Runtime.",
+      "fr": "Désactivé. Aucun NDI Runtime trouvé.",
+      "de": "Aus. Keine NDI Runtime gefunden.",
+      "pt-BR": "Desligado. Nenhum NDI Runtime encontrado.",
+      "ru": "Выкл. NDI Runtime не найден.",
+      "tr": "Kapalı. NDI Runtime bulunamadı."
+    },
+    {
       "zh": "已关闭；每次启动软件后需手动启用",
       "src": "qml/SettingsPage.qml",
       "zh-TW": "已關閉；每次啟動軟體後需手動啟用",
@@ -26602,6 +26770,34 @@
       "pt-BR": "Activado: %1",
       "ru": "Включено: %1",
       "tr": "Etkin: %1"
+    },
+    {
+      "zh": "已开启：%1，等待处理后的画面",
+      "src": "qml/SettingsPage.qml",
+      "zh-TW": "已開啟：%1，等待處理後的畫面",
+      "en": "On: %1, waiting for the processed picture.",
+      "ja": "オン：%1。処理後の映像を待っています。",
+      "ko": "켜짐: %1, 처리된 영상을 기다리는 중입니다.",
+      "es": "Activado: %1, esperando la imagen procesada.",
+      "fr": "Activé : %1, en attente de l'image traitée.",
+      "de": "An: %1, warte auf das verarbeitete Bild.",
+      "pt-BR": "Ligado: %1, aguardando a imagem processada.",
+      "ru": "Вкл.: %1, ожидание обработанного изображения.",
+      "tr": "Açık: %1, işlenmiş görüntü bekleniyor."
+    },
+    {
+      "zh": "已开启：%1，等待接收端连接",
+      "src": "qml/SettingsPage.qml",
+      "zh-TW": "已開啟：%1，等待接收端連線",
+      "en": "On: %1, waiting for a receiver to connect.",
+      "ja": "オン：%1。受信側の接続を待っています。",
+      "ko": "켜짐: %1, 수신 측 연결을 기다리는 중입니다.",
+      "es": "Activado: %1, esperando a que se conecte un receptor.",
+      "fr": "Activé : %1, en attente d'un récepteur.",
+      "de": "An: %1, warte auf einen Empfänger.",
+      "pt-BR": "Ligado: %1, aguardando a conexão de um receptor.",
+      "ru": "Вкл.: %1, ожидание подключения получателя.",
+      "tr": "Açık: %1, bir alıcının bağlanması bekleniyor."
     },
     {
       "zh": "已按片源自动选档：%1",
@@ -35803,6 +35999,20 @@
       "tr": "Eşleştirme kaydı ayrılamadı; tekrar deneyin."
     },
     {
+      "zh": "无法创建 NDI 输出源",
+      "src": "src/engine/NdiOutput.cpp",
+      "zh-TW": "無法建立 NDI 輸出源",
+      "en": "Could not create the NDI source.",
+      "ja": "NDI ソースを作成できませんでした。",
+      "ko": "NDI 소스를 만들 수 없습니다.",
+      "es": "No se pudo crear la fuente NDI.",
+      "fr": "Impossible de créer la source NDI.",
+      "de": "Die NDI-Quelle konnte nicht erstellt werden.",
+      "pt-BR": "Não foi possível criar a fonte NDI.",
+      "ru": "Не удалось создать источник NDI.",
+      "tr": "NDI kaynağı oluşturulamadı."
+    },
+    {
       "zh": "无法创建 luts 目录",
       "src": "src/engine/ColorLut.cpp",
       "zh-TW": "無法建立 luts 目錄",
@@ -36151,6 +36361,20 @@
       "pt-BR": "Não foi possível obter o PSN Account ID. Faça login novamente.",
       "ru": "Не удалось получить PSN Account ID. Пожалуйста, войдите снова.",
       "tr": "PSN Account ID alınamadı. Lütfen tekrar oturum açın."
+    },
+    {
+      "zh": "无法启动 NDI 输出线程",
+      "src": "src/engine/NdiOutput.cpp",
+      "zh-TW": "無法啟動 NDI 輸出執行緒",
+      "en": "Could not start the NDI output thread.",
+      "ja": "NDI 出力スレッドを開始できませんでした。",
+      "ko": "NDI 출력 스레드를 시작할 수 없습니다.",
+      "es": "No se pudo iniciar el hilo de salida NDI.",
+      "fr": "Impossible de démarrer le thread de sortie NDI.",
+      "de": "Der NDI-Ausgabe-Thread konnte nicht gestartet werden.",
+      "pt-BR": "Não foi possível iniciar a thread de saída NDI.",
+      "ru": "Не удалось запустить поток вывода NDI.",
+      "tr": "NDI çıkış iş parçacığı başlatılamadı."
     },
     {
       "zh": "无法启动 Windows 字幕读取器",
@@ -39135,6 +39359,20 @@
       "tr": "Çalıştırılmadı"
     },
     {
+      "zh": "未找到 NDI Runtime，请先安装 NDI 6 Runtime",
+      "src": "src/engine/NdiOutput.cpp",
+      "zh-TW": "未找到 NDI Runtime，請先安裝 NDI 6 Runtime",
+      "en": "No NDI Runtime found. Install the NDI 6 Runtime first.",
+      "ja": "NDI Runtime が見つかりません。先に NDI 6 Runtime をインストールしてください。",
+      "ko": "NDI Runtime을 찾을 수 없습니다. 먼저 NDI 6 Runtime을 설치하세요.",
+      "es": "No se encontró NDI Runtime. Instala primero NDI 6 Runtime.",
+      "fr": "Aucun NDI Runtime trouvé. Installez d'abord le NDI 6 Runtime.",
+      "de": "Keine NDI Runtime gefunden. Installieren Sie zuerst die NDI 6 Runtime.",
+      "pt-BR": "Nenhum NDI Runtime encontrado. Instale primeiro o NDI 6 Runtime.",
+      "ru": "NDI Runtime не найден. Сначала установите NDI 6 Runtime.",
+      "tr": "NDI Runtime bulunamadı. Önce NDI 6 Runtime'ı yükleyin."
+    },
+    {
       "zh": "未找到分析器 veyra_frame_analyzer.exe，原始数据已保存",
       "src": "src/ui/PerfDiagnostics.cpp",
       "zh-TW": "未找到分析器 veyra_frame_analyzer.exe，原始資料已儲存",
@@ -41907,6 +42145,20 @@
       "tr": "Microsoft'tan oturum açma kodu isteniyor…"
     },
     {
+      "zh": "正在启动…",
+      "src": "qml/SettingsPage.qml",
+      "zh-TW": "正在啟動…",
+      "en": "Starting…",
+      "ja": "起動中…",
+      "ko": "시작하는 중…",
+      "es": "Iniciando…",
+      "fr": "Démarrage…",
+      "de": "Wird gestartet…",
+      "pt-BR": "Iniciando…",
+      "ru": "Запуск…",
+      "tr": "Başlatılıyor…"
+    },
+    {
       "zh": "正在启动电台/播客字幕…",
       "src": "src/ui/GameSubController.cpp",
       "zh-TW": "正在啟動電台/Podcast 字幕…",
@@ -43515,6 +43767,20 @@
       "pt-BR": "Joga uma vez por lançamento, continuando após a introdução. Esta configuração é salva; o botão de canto para apenas este lançamento.",
       "ru": "Играет один раз за запуск, продолжаясь после ввода. Эта настройка сохраняется; кнопка угла останавливает только этот запуск.",
       "tr": "Her açılışta bir kez, giriş animasyonundan sonra devam ederek çalar. Bu ayar kaydedilir; köşedeki düğme yalnızca bu açılışı durdurur."
+    },
+    {
+      "zh": "每秒 60 帧；画面大于所选尺寸时等比缩小，不会放大",
+      "src": "qml/SettingsPage.qml",
+      "zh-TW": "每秒 60 幀；畫面大於所選尺寸時等比縮小，不會放大",
+      "en": "60 frames per second. Larger pictures are scaled down to fit; smaller ones are never enlarged.",
+      "ja": "毎秒 60 フレーム。選んだサイズより大きい映像は縦横比を保って縮小し、拡大はしません。",
+      "ko": "초당 60프레임. 선택한 크기보다 큰 영상은 비율을 유지해 축소하며 확대하지 않습니다.",
+      "es": "60 fotogramas por segundo. Las imágenes más grandes se reducen manteniendo la proporción; nunca se amplían.",
+      "fr": "60 images par seconde. Les images plus grandes sont réduites en gardant leurs proportions ; elles ne sont jamais agrandies.",
+      "de": "60 Bilder pro Sekunde. Größere Bilder werden proportional verkleinert, nie vergrößert.",
+      "pt-BR": "60 quadros por segundo. Imagens maiores são reduzidas mantendo a proporção; nunca são ampliadas.",
+      "ru": "60 кадров в секунду. Изображение крупнее выбранного размера уменьшается с сохранением пропорций и никогда не увеличивается.",
+      "tr": "Saniyede 60 kare. Seçilen boyuttan büyük görüntüler oranı korunarak küçültülür; asla büyütülmez."
     },
     {
       "zh": "比较源画面与上一帧：没有明显变化的像素沿用上一帧输出，明显变化的位置直接用新结果。",
@@ -60595,6 +60861,20 @@
       "pt-BR": "OK · 0 perdas",
       "ru": "Норма · без пропусков",
       "tr": "Geçti · Kayıp yok"
+    },
+    {
+      "zh": "通过局域网把处理后的画面和声音发送到另一台电脑，例如 OBS 的 NDI 源；需要先安装 NDI Runtime。每次启动软件后需手动开启",
+      "src": "qml/SettingsPage.qml",
+      "zh-TW": "透過區域網路把處理後的畫面和聲音傳送到另一台電腦，例如 OBS 的 NDI 來源；需要先安裝 NDI Runtime。每次啟動軟體後需手動開啟",
+      "en": "Sends the processed picture and sound over the local network to another PC, for example an NDI source in OBS. Requires the NDI Runtime. Turn it on manually after each app launch.",
+      "ja": "処理後の映像と音声をローカルネットワーク経由で別の PC（OBS の NDI ソースなど）に送信します。先に NDI Runtime のインストールが必要です。アプリを起動するたびに手動でオンにしてください。",
+      "ko": "처리된 영상과 소리를 로컬 네트워크로 다른 PC(예: OBS의 NDI 소스)에 보냅니다. 먼저 NDI Runtime을 설치해야 합니다. 앱을 시작할 때마다 직접 켜세요.",
+      "es": "Envía la imagen procesada y el sonido por la red local a otro PC, por ejemplo una fuente NDI en OBS. Requiere NDI Runtime. Actívalo manualmente cada vez que abras la aplicación.",
+      "fr": "Envoie l'image traitée et le son sur le réseau local vers un autre PC, par exemple une source NDI dans OBS. Nécessite le NDI Runtime. À activer manuellement à chaque lancement de l'application.",
+      "de": "Sendet das verarbeitete Bild und den Ton über das lokale Netzwerk an einen anderen PC, z. B. an eine NDI-Quelle in OBS. Erfordert die NDI Runtime. Nach jedem App-Start manuell einschalten.",
+      "pt-BR": "Envia a imagem processada e o som pela rede local para outro PC, por exemplo uma fonte NDI no OBS. Requer o NDI Runtime. Ative manualmente a cada abertura do aplicativo.",
+      "ru": "Передаёт обработанное изображение и звук по локальной сети на другой компьютер, например в источник NDI в OBS. Требуется NDI Runtime. Включайте вручную после каждого запуска приложения.",
+      "tr": "İşlenmiş görüntüyü ve sesi yerel ağ üzerinden başka bir bilgisayara, örneğin OBS'deki bir NDI kaynağına gönderir. NDI Runtime gerektirir. Her uygulama açılışından sonra elle açın."
     },
     {
       "zh": "通透锐利",

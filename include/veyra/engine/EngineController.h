@@ -34,6 +34,7 @@
 #include "veyra/engine/ExportOptions.h"
 #include "veyra/engine/LiveRecorder.h"
 #include "veyra/engine/VirtualCamera.h"
+#include "veyra/engine/NdiOutput.h"
 #include "veyra/engine/ScreenTextCapture.h"
 #include "veyra/engine/ConsoleAimReadback.h"
 #include "veyra/engine/DisplayStateService.h"
@@ -397,6 +398,9 @@ public:
     bool uninstallVirtualCamera(std::wstring& error);
     bool installVirtualCamera(std::wstring& error);
     VirtualCameraStatus virtualCameraSnapshot()const;
+    // Optional NDI(R) output (fork-only, NdiOutput.h): off until switched on; maxHeight 1080/1440/2160.
+    void setNdiOutput(bool enabled,uint32_t maxHeight);
+    NdiOutputStatus ndiOutputSnapshot()const;
     // On-screen text for live translation (ScreenTextCapture.h): while enabled, a
     // region of the presented picture is read by Windows OCR a few times a second.
     // Any thread.
@@ -466,7 +470,9 @@ private:
     PresentCaptureFanout recordingCaptures_{*recorder_,*replay_};
     std::unique_ptr<VirtualCamera> virtualCamera_=std::make_unique<VirtualCamera>();
     std::unique_ptr<ScreenTextCapture> screenText_=std::make_unique<ScreenTextCapture>();
-    PresentCaptureFanout outputCaptures_{*virtualCamera_,*screenText_};
+    std::unique_ptr<NdiOutput> ndiOutput_=std::make_unique<NdiOutput>();
+    PresentCaptureFanout streamCaptures_{*virtualCamera_,*ndiOutput_};
+    PresentCaptureFanout outputCaptures_{streamCaptures_,*screenText_};
     ConsoleAimReadback aimReadback_;
     PresentCaptureFanout observedCaptures_{outputCaptures_,aimReadback_};
     PresentCaptureFanout captures_{recordingCaptures_,observedCaptures_};

@@ -480,6 +480,21 @@ instead of polling, stops after a rejected first write, checks the reply
 framing and checksum, and validates the InfoFrame with the existing parser. Full license:
 `licenses/capture/ELGATO_NITLINK_MIT.txt`.
 
+## NDI® output (fork-only, optional, 2026-12-06)
+
+NDI® is a registered trademark of Vizrt NDI AB (https://ndi.video/). This fork's optional
+NDI output (`src/engine/NdiRuntime.cpp`, `src/engine/NdiOutput.cpp`, off by default) loads
+the user's own installed NDI Runtime (`Processing.NDI.Lib.x64.dll`, found through the
+`NDI_RUNTIME_DIR_V6`/`V5` variables the runtime installer sets) at run time, requires a valid
+Authenticode signature on it, and calls eight C functions by name. No NDI SDK file, header,
+library or runtime binary is in Git or in any package: the declarations in
+`include/veyra/engine/NdiRuntime.h` are written by hand for the documented x64 C ABI (the NDI
+SDK headers carry an MIT notice from Vizrt NDI AB) and their layouts are pinned with
+`static_assert`. `tests/integration/FakeNdiRuntime.cpp` is a test double with the same function
+names; it is built only as a test target. Whether the NDI Runtime's licence terms are compatible
+with distributing this GPL-3.0 program is unresolved, so the feature stays in this fork and is not
+offered upstream.
+
 ## NVENC API declarations
 
 Source: https://github.com/FFmpeg/nv-codec-headers ; encoder ABI baseline `88fee5c37318c991a8762d423530f91681e32e3a` (tag `n13.0.19.1`, SDK 13.0 declarations), stored only under ignored `third_party_local/nvidia/nv-codec-headers-13.0`. Stage with `git clone --depth 1 --branch n13.0.19.1 https://github.com/FFmpeg/nv-codec-headers.git third_party_local/nvidia/nv-codec-headers-13.0`. CMake accepts `VEYRA_NVENC_HEADERS_ROOT`; compilation checks major/minor 13.0. The previous 13.1 checkout `eddcea9e27f6b772057c9b3f87de2cc1737faffc` remains unmodified for other local tools. Veyra now queries the driver's maximum API before creating the 13.0 function table/session and uses the same ABI for every structure, without pretending that a version-number-only downgrade changes structure layouts. No header or runtime is copied into source control.

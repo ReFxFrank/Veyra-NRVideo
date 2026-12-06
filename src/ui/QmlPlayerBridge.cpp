@@ -540,6 +540,7 @@ QmlPlayerBridge::QmlPlayerBridge(engine::EngineController& engine, std::filesyst
         // Live recording state: skip QVariantMap allocations on idle/unchanged ticks.
         {
             pollVirtualCamera();
+            pollNdiOutput();
             const auto live=impl_->engine.recordingSnapshot();
             const int qSec = int(std::floor(live.seconds * 4.0));
             const bool recSame = impl_->hasLastRecording &&

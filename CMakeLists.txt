@@ -529,6 +529,8 @@ veyra_add_compute_shader(veyra_shader_rife_unpack RifeUnpack)
 veyra_add_compute_shader(veyra_shader_rife_shot_change RifeShotChange)
 veyra_add_compute_shader(veyra_shader_rgb_nv12 RgbToNv12)
 veyra_add_compute_shader(veyra_shader_virtual_camera_nv12 VirtualCameraNv12)
+# Optional NDI(R) output (fork-only): NV12 at the picked size with an area downscale.
+veyra_add_compute_shader(veyra_shader_ndi_nv12 NdiNv12)
 
 # ---------------------------------------------------------------------------
 # veyra_parity: RenoDX-equivalent codec reference (CPU golden + shaders later).
@@ -1624,6 +1626,7 @@ if(VEYRA_BUILD_QML_UI AND Qt6_FOUND)
     src/ui/bridge/Chain.cpp
     src/ui/bridge/Recording.cpp
     src/ui/bridge/VirtualCamera.cpp
+    src/ui/bridge/NdiOutput.cpp
     src/ui/bridge/View.cpp
     src/ui/bridge/Hotkeys.cpp
     src/ui/bridge/LocalControl.cpp
@@ -2111,12 +2114,14 @@ add_executable(veyra_sr_reconstruction_tests tests/integration/SrReconstructionT
   target_compile_features(veyra_engine PUBLIC cxx_std_20)
   target_sources(veyra_engine PRIVATE src/engine/NrLabRecipe.cpp)
   target_sources(veyra_engine PRIVATE src/engine/VirtualCamera.cpp src/virtualcam/CameraRegistration.cpp)
+  # Optional NDI(R) output (fork-only): the user's installed NDI Runtime is loaded at run time; no SDK file is used.
+  target_sources(veyra_engine PRIVATE src/engine/NdiRuntime.cpp src/engine/NdiOutput.cpp)
   target_link_libraries(veyra_engine PUBLIC veyra_virtualcam_transport advapi32)
   # On-screen text for live translation: OCR reading logic (portable, ported from
   # VI Translator, MIT) and the Windows OCR reader of the presented picture.
   target_sources(veyra_engine PRIVATE src/engine/ScreenText.cpp src/engine/ScreenTextCapture.cpp)
   target_link_libraries(veyra_engine PRIVATE windowsapp)
-  add_dependencies(veyra_engine veyra_shader_virtual_camera_nv12)
+  add_dependencies(veyra_engine veyra_shader_virtual_camera_nv12 veyra_shader_ndi_nv12)
   target_compile_options(veyra_engine PRIVATE /utf-8)
   target_compile_definitions(veyra_engine PUBLIC VEYRA_PROJECT_ROOT="${CMAKE_CURRENT_SOURCE_DIR}" VEYRA_SHADER_DIR="${CMAKE_BINARY_DIR}/shaders")
   target_link_libraries(veyra_engine PUBLIC veyra_pipeline veyra_sources veyra_sinks veyra_ngx veyra_nvof)
@@ -2234,6 +2239,17 @@ target_link_options(veyra_hdr_tuning_tests PRIVATE /STACK:33554432)
   target_compile_definitions(veyra_repair_preset_tests PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
   target_include_directories(veyra_repair_preset_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
   add_executable(veyra_replay_buffer_tests tests/unit/ReplayBufferTests.cpp src/engine/ReplayBuffer.cpp src/sink/RecordingAudioTap.cpp)
+  # Fork-only NDI output: a fake NDI runtime (test double, no SDK) built beside the GPU test.
+  add_library(veyra_fake_ndi_runtime SHARED tests/integration/FakeNdiRuntime.cpp)
+  target_compile_features(veyra_fake_ndi_runtime PRIVATE cxx_std_20)
+  target_include_directories(veyra_fake_ndi_runtime PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+  target_compile_definitions(veyra_fake_ndi_runtime PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+  add_executable(veyra_ndi_output_tests tests/integration/NdiOutputTests.cpp)
+  add_dependencies(veyra_ndi_output_tests veyra_fake_ndi_runtime)
+  target_compile_features(veyra_ndi_output_tests PRIVATE cxx_std_20)
+  target_compile_options(veyra_ndi_output_tests PRIVATE /utf-8)
+  target_compile_definitions(veyra_ndi_output_tests PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+  target_link_libraries(veyra_ndi_output_tests PRIVATE veyra_engine)
   add_executable(veyra_virtualcam_gpu_tests tests/integration/VirtualCameraGpuTests.cpp)
   target_compile_features(veyra_virtualcam_gpu_tests PRIVATE cxx_std_20)
   target_compile_options(veyra_virtualcam_gpu_tests PRIVATE /utf-8)

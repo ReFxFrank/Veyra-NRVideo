@@ -286,6 +286,10 @@ class QmlPlayerBridge : public QObject {
     Q_PROPERTY(bool virtualCameraEnabled READ virtualCameraEnabled NOTIFY virtualCameraChanged)
     Q_PROPERTY(QVariantMap virtualCameraState READ virtualCameraState NOTIFY virtualCameraChanged)
     Q_PROPERTY(int virtualCameraFps READ virtualCameraFps NOTIFY preferencesChanged)
+    // Optional NDI(R) output (fork-only, NdiOutput.h): off at every start; the size is a preference.
+    Q_PROPERTY(bool ndiOutputEnabled READ ndiOutputEnabled NOTIFY ndiOutputChanged)
+    Q_PROPERTY(QVariantMap ndiOutputState READ ndiOutputState NOTIFY ndiOutputChanged)
+    Q_PROPERTY(int ndiOutputSize READ ndiOutputSize NOTIFY preferencesChanged)
     Q_PROPERTY(QVariantMap recordingState READ recordingState NOTIFY recordingChanged)
     Q_PROPERTY(QString recordingDirectory READ recordingDirectory NOTIFY preferencesChanged)
     Q_PROPERTY(int recordingBitrateMbps READ recordingBitrateMbps NOTIFY preferencesChanged)
@@ -1682,6 +1686,11 @@ public:
     QVariantMap virtualCameraState()const;
     int virtualCameraFps()const;
     void pollVirtualCamera();
+    Q_INVOKABLE void setNdiOutputEnabled(bool enabled);
+    bool ndiOutputEnabled()const;
+    QVariantMap ndiOutputState()const;
+    int ndiOutputSize()const;
+    void pollNdiOutput();
     Q_INVOKABLE bool stopRecording(const QString& source = QString());
     Q_INVOKABLE void toggleRecording(const QString& source = QString());
     Q_INVOKABLE void chooseRecordingDirectory();
@@ -1815,6 +1824,7 @@ signals:
     void recordingChanged();
     void localCaptureControlChanged();
     void virtualCameraChanged();
+    void ndiOutputChanged();
     void replayChanged();
     void microphoneDevicesChanged();
     void colourLibraryChanged();

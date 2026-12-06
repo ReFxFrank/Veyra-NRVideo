@@ -394,6 +394,8 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
         // 设置 → 播放 → 二次编码: 0 off, 1 quarter-resolution first pass, 2 full.
         {"recordMultipass", {0, 2}},
         {"virtualCameraFps", {0, 120}},
+        // Optional NDI(R) output (fork-only): the 16:9 box sent at most, 1080/1440/2160.
+        {"ndiOutputSize", {1080, 2160}},
         {"fullscreenFrameStatsCorner", {0, 3}},
         // Instant replay (#103): seconds the buffer keeps.
         {"replaySeconds", {15, 600}},
@@ -416,6 +418,7 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
         const auto [low, high] = ranges.value(key);
         if (!ok || n < low || n > high) return false;
         if (key == QLatin1String("liveSubtitleSize") && n != 0 && n < 16) return false;
+        if (key == QLatin1String("ndiOutputSize") && n != 1080 && n != 1440 && n != 2160) return false;
         stored = n;
     } else if (flags.contains(key)) {
         stored = value.toBool();
@@ -574,6 +577,7 @@ void QmlPlayerBridge::applyPreference(const QString& key) {
         return;
     }
     if(key==QLatin1String("virtualCameraFps")&&virtualCameraEnabled())setVirtualCameraEnabled(true);
+    if(key==QLatin1String("ndiOutputSize")&&ndiOutputEnabled())setNdiOutputEnabled(true);
     if(key==QLatin1String("captureAudioMonitor"))
         impl_->engine.setCaptureAudioMonitoring(impl_->prefBool("captureAudioMonitor",true));
     // The replay buffer re-arms with what a recording would use.

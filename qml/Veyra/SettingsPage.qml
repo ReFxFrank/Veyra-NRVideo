@@ -860,6 +860,54 @@ VPage {
                                   .arg(cam.presentedFps).arg(cam.consumerFps)
                         }
                     }
+                    // Optional NDI® output (fork-only): the processed picture and the sound to
+                    // another computer on the network, with the user's own NDI Runtime.
+                    VGroup {
+                        objectName: "set-ndi-group"
+                        VRow {
+                            label: qsTr("NDI® 输出")
+                            hint: qsTr("通过局域网把处理后的画面和声音发送到另一台电脑，例如 OBS 的 NDI 源；需要先安装 NDI Runtime。每次启动软件后需手动开启")
+                            VSwitch {
+                                objectName: "set-ndi-toggle"
+                                checked: !!(veyra.ndiOutputState || {}).enabled
+                                onToggled: enabled => veyra.setNdiOutputEnabled(enabled)
+                            }
+                        }
+                        VRow {
+                            label: qsTr("NDI 输出尺寸")
+                            hint: qsTr("每秒 60 帧；画面大于所选尺寸时等比缩小，不会放大")
+                            VSeg {
+                                objectName: "set-ndi-size"
+                                options: [{id: "1080", label: "1080p"}, {id: "1440", label: "1440p"}, {id: "2160", label: "2160p"}]
+                                current: String(veyra.ndiOutputSize)
+                                onPicked: id => veyra.setPreference("ndiOutputSize", Number(id))
+                            }
+                        }
+                        VRow {
+                            objectName: "set-ndi-status"
+                            label: qsTr("NDI 状态")
+                            hint: {
+                                const n = veyra.ndiOutputState || {}
+                                if (n.error) return n.error
+                                if (!n.enabled) return n.installed ? qsTr("已关闭") : qsTr("已关闭；未检测到 NDI Runtime")
+                                if (n.state === "starting") return qsTr("正在启动…")
+                                if (!(n.receivers > 0)) return qsTr("已开启：%1，等待接收端连接").arg(n.sourceName)
+                                if (!(n.width > 0)) return qsTr("已开启：%1，等待处理后的画面").arg(n.sourceName)
+                                return qsTr("%1 · %2 个接收端 · %3 × %4 · 已发送 %5 帧 · 跳过 %6 帧")
+                                       .arg(n.sourceName).arg(n.receivers).arg(n.width).arg(n.height).arg(n.frames).arg(n.dropped)
+                            }
+                        }
+                        VRow {
+                            label: qsTr("关于 NDI®")
+                            hint: qsTr("NDI® 是 Vizrt NDI AB 的注册商标。NDI Runtime 由 Vizrt 提供，请从 ndi.video 下载安装；Veyra 不附带 NDI 文件")
+                            VButton {
+                                objectName: "set-ndi-link"
+                                text: "ndi.video"
+                                ghost: true
+                                onClicked: Qt.openUrlExternally("https://ndi.video/")
+                            }
+                        }
+                    }
                     // Instant replay (#103): the last few seconds or minutes in memory.
                     VGroup {
                         objectName: "set-replay-group"
