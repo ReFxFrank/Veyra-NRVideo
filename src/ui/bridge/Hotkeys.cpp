@@ -38,6 +38,13 @@ bool QmlPlayerBridge::cyclePreset(int step) {
     }
     const int target = hotkey::cycleTarget(int(same.size()), anchor, step);
     if (target < 0) return false;
+    // The only preset of this mode is the live one: re-applying it would drop
+    // tweaks and rebuild the graph without switching anything.
+    if (target == anchor) {
+        impl_->hotkeyFailedPreset.clear(); impl_->hotkeyFailedAnchor.clear();
+        emit notice(tr("没有可切换的预设"), false);
+        return false;
+    }
     const std::wstring name = entries[size_t(same[size_t(target)])].name;  // the library may reload during apply
     const std::wstring anchorName = impl_->lastAppliedPresetName;
     // Stepping past refusals came all the way round to the live preset: every
@@ -71,7 +78,9 @@ bool QmlPlayerBridge::cycleFgMultiplier() {
     for (const auto& choice : fgMultiplierChoices()) choices.push_back(choice.toMap().value("id").toInt());
     const int current = int(chain.fgMultiplier);
     int from = current;
-    if (impl_->hotkeyFailedMultiplier != 0 && impl_->hotkeyFailedFrom == uint32_t(current))
+    const QString backend = fgBackendName();
+    if (impl_->hotkeyFailedMultiplier != 0 && impl_->hotkeyFailedFrom == uint32_t(current) &&
+        impl_->hotkeyFailedBackend == backend)
         from = int(impl_->hotkeyFailedMultiplier);
     const int next = hotkey::nextMultiplier(choices, from);
     if (next < 2) { emit notice(tr("补帧倍率超出当前后端范围"), true); return false; }
@@ -89,6 +98,7 @@ bool QmlPlayerBridge::cycleFgMultiplier() {
     if (int(chain.fgMultiplier) != next) {
         // The setter (or the engine through revalidate) refused and said why.
         impl_->hotkeyFailedMultiplier = uint32_t(next); impl_->hotkeyFailedFrom = uint32_t(current);
+        impl_->hotkeyFailedBackend = backend;
         veyra::log::info("ui-hotkey", std::format("fg multiplier {}->{} refused", current, next));
         return false;
     }

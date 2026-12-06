@@ -375,6 +375,7 @@ struct QmlPlayerBridge::Impl {
     // past on the next press instead of being retried forever.
     std::wstring hotkeyFailedPreset, hotkeyFailedAnchor;
     uint32_t hotkeyFailedMultiplier = 0, hotkeyFailedFrom = 0;
+    QString hotkeyFailedBackend;  // a refused multiplier is only stepped past on the same backend
     int hotkeyFailedStep = 0;
     QString lastSourceMemoryKind;
     bool restoringSourcePreset = false;

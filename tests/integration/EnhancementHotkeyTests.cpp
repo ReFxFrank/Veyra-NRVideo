@@ -149,6 +149,20 @@ struct EnhancementHotkeyBridgeTest {
               "node mode does not offer list presets");
         s.chain.mode = mode;
         check(!bridge.cyclePreset(0), "a zero step does nothing");
+        // With a single preset in the mode, the live one is never re-applied.
+        const auto& entries = s.facade.presets().entries();
+        for (int i = int(entries.size()) - 1; i >= 0 && listPresets(bridge).size() > 1; --i)
+            if (entries[size_t(i)].kind == engine::ChainMode::List && entries[size_t(i)].name != list[0]) bridge.deletePreset(i);
+        const auto one = listPresets(bridge);
+        check(one.size() == 1 && one[0] == list[0], "three presets deleted, one left");
+        s.lastAppliedPresetName = list[0];
+        s.hotkeyFailedPreset.clear();
+        const auto before = notices.size();
+        check(!bridge.cyclePreset(1) && !bridge.cyclePreset(-1) && s.lastAppliedPresetName == list[0] &&
+              notices.size() == before + 2 && lastNotice(notices) == QmlPlayerBridge::tr("没有可切换的预设"),
+              "with one preset the live preset is not re-applied in either direction");
+        for (size_t i = 1; i < list.size(); ++i) bridge.savePresetAs(QString::fromStdWString(list[i]), chainOnly, false);
+        check(listPresets(bridge).size() == 4, "the deleted presets are saved again for the restart checks");
     }
 
     static engine::ChainNode* fgNode(QmlPlayerBridge& bridge) {
@@ -208,7 +222,9 @@ struct EnhancementHotkeyBridgeTest {
                   lastNotice(notices) == QmlPlayerBridge::tr("补帧 %1X").arg(4),
                   "a bar pick sets an offered multiplier, keeps FG on and confirms it");
             s.chain.fgMultiplier = 4;
+            skip("multiplier refusal path not exercised: the engine accepted XeSS here");
         } else {
+            skip("multiplier success path (wrap 4X->2X, 2X->3X, bar pick) not exercised: the engine refused XeSS here");
             const auto failed = s.hotkeyFailedMultiplier;
             check(!bridge.pickFgMultiplier(3) && s.chain.fgMultiplier == 4 && bridge.fgEnabled() && lastWasError(notices),
                   "a bar pick the engine refuses keeps the old multiplier and shows the setter's error");
@@ -223,6 +239,12 @@ struct EnhancementHotkeyBridgeTest {
                   "coming round to the live multiplier is not reported as the backend maximum");
         }
         check(bridge.settings().frameGenerationBackend == backend, "the multiplier key never changes the FG backend");
+        // A refusal remembered on another backend is not stepped past: 2X goes to 3X (or 3X is refused), never 4X.
+        s.chain.fgMultiplier = 2;
+        s.hotkeyFailedMultiplier = 3; s.hotkeyFailedFrom = 2; s.hotkeyFailedBackend = QStringLiteral("another-backend");
+        bridge.cycleFgMultiplier();
+        check(s.chain.fgMultiplier == 3 || (s.chain.fgMultiplier == 2 && s.hotkeyFailedMultiplier == 3 && s.hotkeyFailedBackend == bridge.fgBackendName()),
+              "a refusal remembered on another FG backend is ignored");
         // A single-choice backend: the key reports the limit instead of changing anything.
         pending = bridge.settings();
         pending.frameGenerationBackend = engine::FrameGenerationBackend::Fsr;
@@ -277,7 +299,9 @@ struct EnhancementHotkeyBridgeTest {
         const bool on = (bridge.*press)();
         if (on) {
             check(isOn() && lastNotice(notices) == onText && !lastWasError(notices), (label + " key turns it back on with a confirmation").constData());
+            skip((label + " on refusal path not exercised: the engine accepted it here").constData());
         } else {
+            skip((label + " on success path (confirmation text) not exercised: the engine refused it here").constData());
             std::printf("  refusal (%s on): %s\n", name, lastNotice(notices).toUtf8().constData());
             check(!isOn() && lastWasError(notices) && lastNotice(notices) != onText,
                   (label + " on refused on this machine: stays off and shows the reason, no confirmation").constData());
@@ -385,6 +409,29 @@ int shell(QmlPlayerBridge& bridge) {
     win->contentItem()->forceActiveFocus();
     check(QTest::qWaitFor([&] { return !bridge.textInputFocused() && compare->property("enabled").toBool(); }, 1000),
           "shortcuts come back when the text field loses focus");
+
+    // A text field in another Veyra window (a dialog or panel window) also keeps its keys.
+    QQmlComponent windowComponent(&engine);
+    windowComponent.setData("import QtQuick\nWindow { width: 240; height: 60; visible: true\n"
+                            "  TextInput { objectName: \"other-window-field\"; anchors.fill: parent; focus: true } }", QUrl());
+    std::unique_ptr<QObject> otherObject(windowComponent.create(engine.rootContext()));
+    auto* other = qobject_cast<QQuickWindow*>(otherObject.get());
+    if (other) {
+        other->setTransientParent(win);
+        other->requestActivate();
+        if (auto* f = find(other->contentItem(), "other-window-field")) f->forceActiveFocus();
+    }
+    check(other && QTest::qWaitFor([&] { return other->isActive() && bridge.textInputFocused(); }, 2000),
+          "bridge reports a focused text field in another window");
+    check(compare && !compare->property("enabled").toBool(), "enhancement shortcuts are disabled while another window's text field has focus");
+    QTest::keyClick(other, Qt::Key_C, Qt::ControlModifier | Qt::AltModifier);
+    QTest::qWait(100);
+    check(bridge.compareMode() == 0, "Ctrl+Alt+C typed into the other window's text field does not toggle compare");
+    otherObject.reset();
+    win->requestActivate();
+    win->contentItem()->forceActiveFocus();
+    check(QTest::qWaitFor([&] { return win->isActive() && !bridge.textInputFocused() && compare->property("enabled").toBool(); }, 2000),
+          "shortcuts come back when the other window closes");
 
     // Fullscreen control lock blocks them like the playlist key.
     win->setProperty("fullLocked", true);
