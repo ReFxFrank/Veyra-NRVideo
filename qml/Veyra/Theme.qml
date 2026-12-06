@@ -179,9 +179,13 @@ QtObject {
 
     // --- motion (--spring / --spring-soft / --out) ------------------------
     property bool reduced: false
-    // Neon Coast moves crisply: transitions of 200-600 ms run at 200 ms (no bounce, see
-    // spring below). Longer loops (breathing, intros) and short ones keep their length.
-    function d(ms) { return reduced ? 0 : neonCoast && ms > 200 && ms <= 600 ? 200 : ms }
+    // Neon Coast moves crisply: every transition runs at most 200 ms (no bounce, see
+    // spring below). Endless ambient loops (the Home breathing mark) use dLoop() and keep
+    // their length; crisp() is the same clamp for literal durations that are not gated
+    // by `reduced` here (VRise, the page-leave sink). Other palettes: unchanged.
+    function d(ms) { return reduced ? 0 : neonCoast ? Math.min(ms, 200) : ms }
+    function dLoop(ms) { return reduced ? 0 : ms }
+    function crisp(ms) { return neonCoast ? Math.min(ms, 200) : ms }
 
     readonly property int durFast: 150
     readonly property int durNormal: 240

@@ -76,8 +76,8 @@ VPage {
             SequentialAnimation on breath {
                 running: !Theme.reduced && mark.visible && !root.introHold && !(typeof vySoftwareUi !== "undefined" && vySoftwareUi)
                 loops: Animation.Infinite
-                NumberAnimation { to: 1; duration: Theme.d(2250); easing.type: Easing.InOutSine }
-                NumberAnimation { to: 0; duration: Theme.d(2250); easing.type: Easing.InOutSine }
+                NumberAnimation { to: 1; duration: Theme.dLoop(2250); easing.type: Easing.InOutSine }
+                NumberAnimation { to: 0; duration: Theme.dLoop(2250); easing.type: Easing.InOutSine }
             }
             Image {
                 id: logoImg
@@ -119,8 +119,8 @@ VPage {
             SequentialAnimation on breath {
                 running: !Theme.reduced && duskMark.visible && !root.introHold && !(typeof vySoftwareUi !== "undefined" && vySoftwareUi)
                 loops: Animation.Infinite
-                NumberAnimation { to: 1; duration: Theme.d(2250); easing.type: Easing.InOutSine }
-                NumberAnimation { to: 0; duration: Theme.d(2250); easing.type: Easing.InOutSine }
+                NumberAnimation { to: 1; duration: Theme.dLoop(2250); easing.type: Easing.InOutSine }
+                NumberAnimation { to: 0; duration: Theme.dLoop(2250); easing.type: Easing.InOutSine }
             }
             Image {
                 // wordmark-dusk-glow.png is the wordmark's box grown by 186/1164 of its width.

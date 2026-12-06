@@ -21,8 +21,8 @@ Item {
                 {tag:"light-gradient", palette:"light", level:1, light:true},
                 {tag:"light-strong", palette:"light", level:2, light:true},
                 {tag:"neoncoast-flat", palette:"neoncoast", level:0, light:false},
-                {tag:"neoncoast-gradient", palette:"neoncoast", level:1, light:false},
-                {tag:"neoncoast-strong", palette:"neoncoast", level:2, light:false}
+                {tag:"neoncoast-gradient", palette:"neoncoast", level:1, light:false, horizonRed:60},
+                {tag:"neoncoast-strong", palette:"neoncoast", level:2, light:false, horizonRed:90}
             ]
         }
         function test_opaque_background(data) {
@@ -38,6 +38,10 @@ Item {
                 verify(shot.red(200, 120) < 80 && shot.green(200, 120) < 80 && shot.blue(200, 120) < 80,
                        "Dark backdrop must stay dark")
             }
+            // The Neon Coast PNGs really load: their pink-orange horizon glows where the
+            // bare bgOuter fill (#050A1E) would be near black.
+            if (data.horizonRed !== undefined)
+                verify(shot.red(200, 232) > data.horizonRed, "horizon red " + shot.red(200, 232))
         }
     }
 }

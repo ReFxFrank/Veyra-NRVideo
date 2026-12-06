@@ -206,7 +206,7 @@ Window {
     NumberAnimation {
         id: leaveAnim
         target: root; property: "leaveT"; from: 0; to: 1
-        duration: 220; easing.bezierCurve: Theme.easeOut
+        duration: Theme.crisp(220); easing.bezierCurve: Theme.easeOut
         onFinished: root.leavingPage = ""
     }
 

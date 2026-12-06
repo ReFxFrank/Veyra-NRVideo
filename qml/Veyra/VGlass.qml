@@ -1,8 +1,8 @@
 import QtQuick
 
-// Neon Coast glass dressing for a page panel (fork): a 1 px top-edge highlight, a faint
-// pink glow baked into the top-right corner, and, while `lit` (focused / active /
-// selected), a soft accent ring. The panel itself sets `color: Theme.glass` (translucent
+// Neon Coast glass dressing for a page panel (fork): a 1 px top-edge highlight and,
+// only while `lit` (focused / active / selected), a faint pink glow baked into the
+// top-right corner plus a soft accent ring. Idle panels carry no glow. The panel itself sets `color: Theme.glass` (translucent
 // over the app backdrop in Neon Coast, the opaque card token elsewhere) and keeps its
 // own 1 px border.
 //
@@ -19,16 +19,18 @@ Loader {
     id: glass
     // An accent ring for active, focused or selected panels only.
     property bool lit: false
-    // The corner glow; off for nested or very small panels.
+    // The corner glow while lit; set false for nested panels.
     property bool glow: true
     readonly property real radius: parent && parent.radius !== undefined ? parent.radius : Theme.rCard
     anchors.fill: parent
     active: Theme.neonCoast
     sourceComponent: Item {
-        // The glow PNG is masked to a 14 px corner (Theme.rCard); smaller radii leave
-        // at most a 2 px sliver at alpha <= 0.08.
+        // The glow PNG (200x120) is masked to the top-right 14 px corner (Theme.rCard)
+        // only, so it shows on panels at least as large as the PNG: on a shorter one
+        // its lower rows would reach the unmasked bottom-right arc.
         Image {
-            visible: glass.glow && glass.width >= 120 && glass.height >= 60
+            visible: glass.lit && glass.glow && glass.width >= sourceSize.width
+                     && glass.height >= sourceSize.height
             anchors.top: parent.top
             anchors.right: parent.right
             width: Math.min(sourceSize.width, glass.width)

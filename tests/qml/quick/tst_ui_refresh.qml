@@ -81,11 +81,20 @@ Item {
         function test_existing_palettes_keep_their_values_data() {
             return [
                 {tag: "classic", palette: "classic", card: "#131317", popover: "#1B1B20", t1: "#F3F3F5", accent: "#FF8A3D",
-                 bgOuter: "#070709", gradient: false, backdrop: "backdrop.png", logo: "logo.png"},
+                 bgOuter: "#070709", gradient: false, backdrop: "backdrop.png", logo: "logo.png",
+                 card2: "#19191E", card3: "#24242A", dialog: "#141418", bgMid: "#0C0C10", bgInner: "#17171C", warn: "#F5C84B",
+                 stroke: Qt.rgba(1, 1, 1, 0.07), t2: Qt.rgba(0.953, 0.953, 0.961, 0.62), t3: Qt.rgba(0.953, 0.953, 0.961, 0.50),
+                 accentInk: "#1B0E04", whiteAccent: "#F3F3F5", whiteInk: "#0B0B0E"},
                 {tag: "light", palette: "light", card: "#FFFFFF", popover: "#FFFFFF", t1: "#14171F", accent: "#E56717",
-                 bgOuter: "#E7EBF2", gradient: false, backdrop: "backdrop-light.png", logo: "logo-light.png"},
+                 bgOuter: "#E7EBF2", gradient: false, backdrop: "backdrop-light.png", logo: "logo-light.png",
+                 card2: "#F3F5F9", card3: "#E5E9F0", dialog: "#FAFBFD", bgMid: "#F1F3F7", bgInner: "#F9FAFC", warn: "#D97706",
+                 stroke: Qt.rgba(0.059, 0.090, 0.165, 0.09), t2: Qt.rgba(0.078, 0.090, 0.122, 0.68), t3: Qt.rgba(0.078, 0.090, 0.122, 0.46),
+                 accentInk: "#FFFFFF", whiteAccent: "#1A1E28", whiteInk: "#FFFFFF"},
                 {tag: "dusk", palette: "dusk", card: "#161425", popover: "#1D1A2D", t1: "#F7F4FC", accent: "#F287A7",
-                 bgOuter: "#100E1D", gradient: true, backdrop: "backdrop-dusk.png", logo: "logo-dusk.png"}
+                 bgOuter: "#100E1D", gradient: true, backdrop: "backdrop-dusk.png", logo: "logo-dusk.png",
+                 card2: "#1C192C", card3: "#262238", dialog: "#171526", bgMid: "#161328", bgInner: "#201B34", warn: "#F5C84B",
+                 stroke: Qt.rgba(0.88, 0.84, 1, 0.09), t2: Qt.rgba(0.969, 0.957, 0.988, 0.64), t3: Qt.rgba(0.969, 0.957, 0.988, 0.50),
+                 accentInk: "#2A0B1E", whiteAccent: "#FFF6FB", whiteInk: "#1E0B1A"}
             ]
         }
         function test_existing_palettes_keep_their_values(data) {
@@ -96,6 +105,8 @@ Item {
             verify(sameColor(Theme.t1, data.t1), "t1")
             verify(sameColor(Theme.accent, data.accent), "accent")
             verify(sameColor(Theme.bgOuter, data.bgOuter), "bgOuter")
+            for (const k of ["card2", "card3", "dialog", "bgMid", "bgInner", "warn", "stroke", "t2", "t3", "accentInk"])
+                verify(sameColor(Theme[k], data[k]), k)
             compare(Theme.accentGradient, data.gradient)
             compare(Theme.backdropImage, data.backdrop)
             compare(Theme.logoImage, data.logo)
@@ -106,7 +117,14 @@ Item {
             verify(sameColor(Theme.accentFrom, "#F0B17B") && sameColor(Theme.accentTo, "#EF6FA3")
                    && sameColor(Theme.accentFar, "#BB96F3"), "dusk gradient stops")
             compare(Theme.d(400), 400)
+            compare(Theme.d(800), 800)
+            compare(Theme.dLoop(2250), 2250)
+            compare(Theme.crisp(600), 600)
             compare(Theme.spring.length, 60)
+            compare(Theme.springSoft.length, 48)
+            Theme.accentName = "white"
+            verify(sameColor(Theme.accent, data.whiteAccent), "white accent")
+            verify(sameColor(Theme.accentInk, data.whiteInk), "white accent ink")
         }
         function test_neoncoast_palette_tokens_and_contrast() {
             Theme.paletteName = "neoncoast"
@@ -147,8 +165,12 @@ Item {
             verify(contrast(Theme.accentInk, Theme.accent) >= 4.5, "accentInk on the white accent")
             // Crisp motion: transitions at most 200 ms, no overshooting spring.
             compare(Theme.d(400), 200)
-            compare(Theme.d(2250), 2250)
+            compare(Theme.d(800), 200)
+            compare(Theme.d(120), 120)
+            compare(Theme.crisp(600), 200)
+            compare(Theme.dLoop(2250), 2250)
             compare(Theme.spring, Theme.easeOut)
+            compare(Theme.springSoft, Theme.easeOut)
         }
         function test_classic_intro_timing_and_skip() {
             classicRevealSpy.clear()

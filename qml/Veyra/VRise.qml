@@ -24,8 +24,8 @@ Item {
         ScriptAction { script: { st.target.opacity = 0; st.target.motionDy = st.dy } }
         PauseAnimation { duration: st.delay }
         ParallelAnimation {
-            NumberAnimation { target: st.target; property: "opacity"; to: 1; duration: st.span; easing.bezierCurve: Theme.springSoft }
-            NumberAnimation { target: st.target; property: "motionDy"; to: 0; duration: st.span; easing.bezierCurve: Theme.spring }
+            NumberAnimation { target: st.target; property: "opacity"; to: 1; duration: Theme.crisp(st.span); easing.bezierCurve: Theme.springSoft }
+            NumberAnimation { target: st.target; property: "motionDy"; to: 0; duration: Theme.crisp(st.span); easing.bezierCurve: Theme.spring }
         }
         onFinished: destroy()
     }
@@ -64,9 +64,9 @@ Item {
         id: anim
         PauseAnimation { duration: rise.d * 45 }
         ParallelAnimation {
-            NumberAnimation { target: rise.target; property: "opacity"; to: rise.rest; duration: 600; easing.bezierCurve: Theme.springSoft }
-            NumberAnimation { target: tr; property: "y"; to: 0; duration: 600; easing.bezierCurve: Theme.springSoft }
-            NumberAnimation { target: sc; properties: "xScale,yScale"; to: 1; duration: 600; easing.bezierCurve: Theme.springSoft }
+            NumberAnimation { target: rise.target; property: "opacity"; to: rise.rest; duration: Theme.crisp(600); easing.bezierCurve: Theme.springSoft }
+            NumberAnimation { target: tr; property: "y"; to: 0; duration: Theme.crisp(600); easing.bezierCurve: Theme.springSoft }
+            NumberAnimation { target: sc; properties: "xScale,yScale"; to: 1; duration: Theme.crisp(600); easing.bezierCurve: Theme.springSoft }
         }
     }
 }
