@@ -1,4 +1,4 @@
-// Enhancement hotkeys (fork Phase 1): bridge actions with a real EngineController
+// Enhancement hotkeys: bridge actions with a real EngineController
 // (no source open), shortcut persistence across a restart, and the production
 // Main.qml shell: key routing, text-field focus, fullscreen lock and rebinding.
 // usage: veyra_enhancement_hotkey_tests <absolute scratch dir that does not exist>
@@ -49,7 +49,7 @@ struct EnhancementHotkeyBridgeTest {
 
     static void defaults(QmlPlayerBridge& bridge) {
         const auto keys = bridge.shortcuts();
-        check(keys.size() == 34, "34 rebindable actions (27 upstream + 7 enhancement)");
+        check(keys.size() == 35, "35 rebindable actions (28 upstream + 7 enhancement)");
         bool all = true;
         for (int i = 0; i < kIds.size(); ++i) all &= keys.value(kIds[i]).toString() == kKeys[i];
         check(all, "the 7 enhancement actions have their Ctrl+Alt defaults");
