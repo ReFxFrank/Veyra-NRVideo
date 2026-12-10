@@ -7,6 +7,7 @@
 #include <QColor>
 #include <QCoreApplication>
 #include <QDir>
+#include <QScopeGuard>
 #include "veyra/ui/VideoOverlayLayout.h"
 #include <QDesktopServices>
 #include <QUrl>
@@ -295,7 +296,8 @@ void QmlPlayerBridge::updateDisplayHud(const QVariantMap& state) {
 void QmlPlayerBridge::updateCaptureHud(const QVariantMap& state) {
     auto& i = *impl_;
     i.captureHudState = state;
-    updateNdiHud();
+    // NDI last, also on the early returns: a renderer made for NDI must not delay the recording's.
+    const auto ndiLast = qScopeGuard([this] { updateNdiHud(); });
     const bool needRecording = (recording() || replayEnabled() || bool(i.activeRecordingHudMailbox))
         && i.prefBool("recordGameSubHud", true);
     const bool needVirtualCam = virtualCameraEnabled() && i.prefBool("virtualCameraSubtitles", true);
@@ -489,13 +491,6 @@ void QmlPlayerBridge::drawSubtitleOverlay() {
     // Keep offscreen HUD renderers aligned with live swapchain / virtual-camera extents.
     if (i.displayHud) i.displayHud->syncOverlayExtent();
 
-    if (i.ndiOverlaysOn) {
-        SubtitleView ndiView = view;
-        ndiView.bottomMargin = i.prefInt("subtitleMargin", 0);
-        ndiView.preview = engine::PreviewView{};
-        i.drawNdiSubtitles(draw, ndiView);
-    }
-
     // Publish clean video-space classic subtitles & live translation for Recording, Instant Replay, and VirtualCamera.
     const bool captureOverlaysNeeded = ((recording() || replayEnabled()) && i.prefBool("recordGameSubHud", true))
         || (virtualCameraEnabled() && i.prefBool("virtualCameraSubtitles", true));
@@ -519,6 +514,14 @@ void QmlPlayerBridge::drawSubtitleOverlay() {
     } else if (i.engine.captureOverlays().subtitles.serial() != 0) {
         i.captureSubtitleRasterizer.clearCache();
         i.engine.captureOverlays().subtitles.publish({});
+    }
+
+    // NDI last: its drawing must never delay the recording's, replay's or camera's subtitles.
+    if (i.ndiOverlaysOn) {
+        SubtitleView ndiView = view;
+        ndiView.bottomMargin = i.prefInt("subtitleMargin", 0);
+        ndiView.preview = engine::PreviewView{};
+        i.drawNdiSubtitles(draw, ndiView);
     }
 }
 QVariantList QmlPlayerBridge::subtitleTracks() const {
