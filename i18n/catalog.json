@@ -5027,6 +5027,20 @@
    "tr": "NDI durumu"
   },
   {
+   "zh": "NDI 画面包含字幕与游戏 HUD",
+   "src": "qml/SettingsPage.qml",
+   "zh-TW": "NDI 畫面包含字幕與遊戲 HUD",
+   "en": "Include subtitles and game HUD in NDI",
+   "ja": "NDI 映像に字幕とゲーム HUD を含める",
+   "ko": "NDI 화면에 자막 및 게임 HUD 포함",
+   "es": "Incluir subtítulos y HUD del juego en NDI",
+   "fr": "Inclure les sous-titres et le HUD du jeu dans NDI",
+   "de": "Untertitel und Spiel-HUD in NDI einblenden",
+   "pt-BR": "Incluir legendas e HUD do jogo no NDI",
+   "ru": "Включать субтитры и игровой HUD в NDI",
+   "tr": "NDI görüntüsüne altyazıları ve oyun HUD'sini dahil et"
+  },
+  {
    "zh": "NDI 输出尺寸",
    "src": "qml/SettingsPage.qml",
    "zh-TW": "NDI 輸出尺寸",
@@ -29374,6 +29388,20 @@
    "pt-BR": "Coloca o microfone na faixa de áudio 2 para ajustá-lo separadamente ao editar; a maioria dos jogadores só reproduz a faixa 1",
    "ru": "Помещает микрофон на звуковую дорожку 2 для отдельной настройки при редактировании; большинство игроков играют только дорожку 1",
    "tr": "Düzenlerken ayrı ayarlamak için mikrofonu 2. ses parçasına koyar; çoğu oynatıcı yalnızca 1. parçayı çalar"
+  },
+  {
+   "zh": "开启后，将普通字幕、实时翻译与游戏 HUD 合成进 NDI 画面；不影响本机画面和录制",
+   "src": "qml/SettingsPage.qml",
+   "zh-TW": "開啟後，將一般字幕、即時翻譯與遊戲 HUD 合成進 NDI 畫面；不影響本機畫面和錄製",
+   "en": "Adds regular subtitles, live translation and the game HUD to the NDI picture. The picture on this PC and recordings are not affected.",
+   "ja": "有効にすると、通常字幕・リアルタイム翻訳・ゲーム HUD を NDI 映像に合成します。この PC の画面と録画には影響しません。",
+   "ko": "활성화하면 일반 자막, 실시간 번역 및 게임 HUD를 NDI 화면에 합성합니다. 이 PC의 화면과 녹화에는 영향을 주지 않습니다.",
+   "es": "Añade los subtítulos normales, la traducción en vivo y el HUD del juego a la imagen NDI. No afecta a la imagen de este PC ni a las grabaciones.",
+   "fr": "Ajoute les sous-titres standards, la traduction en direct et le HUD du jeu à l'image NDI. L'image sur ce PC et les enregistrements ne changent pas.",
+   "de": "Fügt normale Untertitel, Live-Übersetzung und Spiel-HUD in das NDI-Bild ein. Das Bild auf diesem PC und Aufnahmen bleiben unverändert.",
+   "pt-BR": "Adiciona legendas comuns, tradução ao vivo e o HUD do jogo à imagem NDI. Não afeta a imagem neste PC nem as gravações.",
+   "ru": "Добавляет обычные субтитры, перевод в реальном времени и игровой HUD в изображение NDI. Изображение на этом ПК и записи не меняются.",
+   "tr": "Normal altyazıları, canlı çeviriyi ve oyun HUD'sini NDI görüntüsüne ekler. Bu bilgisayardaki görüntü ve kayıtlar etkilenmez."
   },
   {
    "zh": "开启后，将普通字幕、实时翻译与电台/警用游戏 HUD 直接合成进虚拟摄像头画面，便于推流或共享。",

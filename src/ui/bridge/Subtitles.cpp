@@ -294,6 +294,8 @@ void QmlPlayerBridge::updateDisplayHud(const QVariantMap& state) {
 
 void QmlPlayerBridge::updateCaptureHud(const QVariantMap& state) {
     auto& i = *impl_;
+    i.captureHudState = state;
+    updateNdiHud();
     const bool needRecording = (recording() || replayEnabled() || bool(i.activeRecordingHudMailbox))
         && i.prefBool("recordGameSubHud", true);
     const bool needVirtualCam = virtualCameraEnabled() && i.prefBool("virtualCameraSubtitles", true);
@@ -348,6 +350,7 @@ void QmlPlayerBridge::drawSubtitleOverlay() {
             i.captureSubtitleRasterizer.clearCache();
             i.engine.captureOverlays().subtitles.publish({});
         }
+        if (i.engine.ndiOverlays().subtitles.serial() != 0) i.clearNdiSubtitles();
         return;
     }
     ensureGdiplus();
@@ -485,6 +488,13 @@ void QmlPlayerBridge::drawSubtitleOverlay() {
 
     // Keep offscreen HUD renderers aligned with live swapchain / virtual-camera extents.
     if (i.displayHud) i.displayHud->syncOverlayExtent();
+
+    if (i.ndiOverlaysOn) {
+        SubtitleView ndiView = view;
+        ndiView.bottomMargin = i.prefInt("subtitleMargin", 0);
+        ndiView.preview = engine::PreviewView{};
+        i.drawNdiSubtitles(draw, ndiView);
+    }
 
     // Publish clean video-space classic subtitles & live translation for Recording, Instant Replay, and VirtualCamera.
     const bool captureOverlaysNeeded = ((recording() || replayEnabled()) && i.prefBool("recordGameSubHud", true))

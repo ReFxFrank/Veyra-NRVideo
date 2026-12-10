@@ -7,6 +7,7 @@
 // asynchronous readback (five slots), frames dropped and counted when every
 // slot is busy. The engine thread never waits: record() only records commands,
 // and with the output on but nobody receiving it returns before touching the GPU.
+#include "veyra/engine/GpuOverlay.h"
 #include "veyra/engine/PresentCapture.h"
 #include <cstdint>
 #include <memory>
@@ -54,6 +55,12 @@ public:
     // A new source or the end of playback: pictures still in flight are not sent.
     void sessionEnded();
     NdiOutputStatus status()const;
+
+    // Subtitles and the game HUD in the sent picture. The output has its own overlay stack,
+    // apart from the one recordings and the virtual camera share: the UI draws into it at
+    // `extent`, the exact size sent, which is 0 while nothing is wanted (off, or no receiver).
+    void setIncludeOverlays(bool include);
+    OverlayStack& overlays();
 
     // The size sent for a frame of `width` x `height` with the cap `maxHeight`
     // (a 16:9 box): aspect kept, never larger than the frame, even sides.

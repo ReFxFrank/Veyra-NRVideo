@@ -904,6 +904,15 @@ VPage {
                             }
                         }
                         VRow {
+                            label: qsTr("NDI 画面包含字幕与游戏 HUD")
+                            hint: qsTr("开启后，将普通字幕、实时翻译与游戏 HUD 合成进 NDI 画面；不影响本机画面和录制")
+                            VSwitch {
+                                objectName: "set-ndi-subtitles"
+                                checked: veyra.preferences.ndiOutputSubtitles !== false
+                                onToggled: v => veyra.setPreference("ndiOutputSubtitles", v)
+                            }
+                        }
+                        VRow {
                             objectName: "set-ndi-status"
                             label: qsTr("NDI 状态")
                             hint: {

@@ -6,13 +6,20 @@
 // proxy and one sRGB encoding. Downscaling averages an n x n grid of bilinear
 // taps over each output pixel's footprint (n = ceil(scale), at most 4), so a
 // 4K picture sent at 1080p does not alias the way two-tap bilinear would.
+// Subtitles and the game HUD (premultiplied, drawn by the UI at the sent size) go on
+// top after the colour conversion, as in the virtual camera.
 #include "HdrColor.hlsli"
 Texture2D<float4> rgb : register(t0);
+Texture2D<float4> subOverlay : register(t1);
+Texture2D<float4> hudOverlay : register(t2);
 RWTexture2D<float> yPlane : register(u0);
 RWTexture2D<float2> uvPlane : register(u1);
+SamplerState linearClamp : register(s1);
 cbuffer Constants : register(b0) {
     uint width; uint height; uint inputWidth; uint inputHeight;
     uint hdrMode; uint fine; uint contentWidth; uint contentHeight;
+    float4 subRect; // left, top, width, height as a share of the picture; z <= 0: none
+    float4 hudRect;
 };
 float3 srgb(float3 c){return select(c<=.0031308,12.92*c,1.055*pow(max(c,0),1.0/2.4)-.055);}
 float4 weights(float t){float t2=t*t,t3=t2*t;return float4(-.5*t+t2-.5*t3,1-2.5*t2+1.5*t3,.5*t+2*t2-1.5*t3,-.5*t2+.5*t3);}
@@ -45,13 +52,26 @@ float3 sampleFrame(uint2 outPixel){
     [unroll]for(int y=0;y<4;++y)[unroll]for(int x=0;x<4;++x)value+=rgb[clamp(base+int2(x-1,y-1),int2(0,0),last)].rgb*wx[x]*wy[y];
     return clamp(value,min(min(a,b),min(c,d)),max(max(a,b),max(c,d)));
 }
+float3 blendOverlay(float3 base,Texture2D<float4> tex,float4 rect,float2 uv){
+    if(rect.z<=0.0||rect.w<=0.0)return base;
+    const float2 at=(uv-rect.xy)/rect.zw;
+    if(any(at<0.0)||any(at>1.0))return base;
+    const float4 over=tex.SampleLevel(linearClamp,at,0);
+    return saturate(base*(1.0-over.a)+over.rgb);
+}
 float3 inputColor(uint2 p){
     float3 c=sampleFrame(p);
     if(hdrMode){
         if(hdrMode==2)c=HdrDecodePq(c);
         c=srgb(HdrProxy(c));
     }
-    return saturate(c);
+    c=saturate(c);
+    if(subRect.z>0.0||hudRect.z>0.0){
+        const float2 uv=(float2(min(p,uint2(contentWidth-1,contentHeight-1)))+.5)/float2(contentWidth,contentHeight);
+        c=blendOverlay(c,subOverlay,subRect,uv);
+        c=blendOverlay(c,hudOverlay,hudRect,uv);
+    }
+    return c;
 }
 // fine bit 0: bicubic upscale; bit 1: BT.601 (SD sizes), else BT.709.
 float3 convert(float3 c){

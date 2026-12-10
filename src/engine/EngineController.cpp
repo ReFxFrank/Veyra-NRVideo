@@ -785,6 +785,7 @@ void EngineController::setNdiOutput(bool enabled,uint32_t maxHeight){
     ndiOutput_->setMaxHeight(maxHeight);ndiOutput_->start(maxHeight);
 }
 NdiOutputStatus EngineController::ndiOutputSnapshot()const{return ndiOutput_->status();}
+void EngineController::setNdiOutputIncludeOverlays(bool enabled){ndiOutput_->setIncludeOverlays(enabled);}
 void EngineController::setScreenText(bool enabled,const ScreenTextOptions& options){
     if(enabled)screenText_->start(options);else screenText_->stop();
 }

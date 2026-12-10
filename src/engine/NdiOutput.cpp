@@ -50,11 +50,21 @@ struct Surfaces {
     pipeline::DescriptorStager staging;
     pipeline::StateTracker states;
     ComPtr<ID3D12Resource> y,uv;
+    // One overlay (subtitles or game HUD) on the GPU, uploaded only when its picture changes.
+    struct Layer {
+        ComPtr<ID3D12Resource> texture;
+        unsigned width=0,height=0;
+        DXGI_FORMAT format=DXGI_FORMAT_UNKNOWN;
+        uint64_t uploaded=0,pending=0;   // serials: on the GPU, and in the list being recorded
+    };
+    std::array<Layer,2> layers;
     struct Slot {
         // 0 free -> 1 recording (engine) -> 2 submitted -> 3 output thread (mapped, then
         // held by NDI until the next picture is sent) -> 0.
         std::atomic<int> state{0};
         ComPtr<ID3D12Resource> read;   // Y rows, then UV rows at uvOffset, one stride
+        std::array<ComPtr<ID3D12Resource>,2> upload;     // this slot's own overlay uploads
+        std::vector<ComPtr<ID3D12Resource>> retired;     // overlay textures replaced while this slot recorded
         ComPtr<ID3D12Fence> fence;
         uint64_t value=0,order=0,epoch=0;
         int64_t stamp=0;
@@ -81,12 +91,12 @@ struct Surfaces {
         target(frame,cap,width,height,contentWidth,contentHeight);
         pitch=(width+255)&~255u;uvOffset=uint64_t(pitch)*height;bytes=uvOffset+uint64_t(pitch)*(height/2);
         std::vector<uint8_t> shader;
-        if(!convert.loadShader("NdiNv12.dxil",shader)||!convert.create(d,shader,kSlots+2,1,2)||!staging.initialize(d,kSlots))return false;
+        if(!convert.loadShader("NdiNv12.dxil",shader)||!convert.create(d,shader,kSlots*3+2,3,2,16,0,true)||!staging.initialize(d,kSlots*3))return false;
         y=pipeline::makeTexture(d,width,height,DXGI_FORMAT_R8_UNORM,true);
         uv=pipeline::makeTexture(d,width/2,height/2,DXGI_FORMAT_R8G8_UNORM,true);
         if(!y||!uv)return false;
-        pipeline::makeUav(d,y.Get(),DXGI_FORMAT_R8_UNORM,pipeline::cpuHandleOf(convert,kSlots));
-        pipeline::makeUav(d,uv.Get(),DXGI_FORMAT_R8G8_UNORM,pipeline::cpuHandleOf(convert,kSlots+1));
+        pipeline::makeUav(d,y.Get(),DXGI_FORMAT_R8_UNORM,pipeline::cpuHandleOf(convert,kSlots*3));
+        pipeline::makeUav(d,uv.Get(),DXGI_FORMAT_R8G8_UNORM,pipeline::cpuHandleOf(convert,kSlots*3+1));
         for(auto& s:slots){
             D3D12_HEAP_PROPERTIES hp{};hp.Type=D3D12_HEAP_TYPE_READBACK;
             D3D12_RESOURCE_DESC rd{};rd.Dimension=D3D12_RESOURCE_DIMENSION_BUFFER;rd.Width=bytes;
@@ -96,23 +106,75 @@ struct Surfaces {
         }
         return true;
     }
-    void record(ID3D12GraphicsCommandList* list,const PresentCapture::Frame& frame,unsigned index,bool highQuality){
-        auto& b=slots[index];
+    static void transition(ID3D12GraphicsCommandList* list,ID3D12Resource* resource,D3D12_RESOURCE_STATES from,D3D12_RESOURCE_STATES to){
+        D3D12_RESOURCE_BARRIER b{};b.Type=D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+        b.Transition={resource,D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,from,to};list->ResourceBarrier(1,&b);
+    }
+    // Brings `image` into its layer, readable by the conversion, and gives its place as a share of
+    // the picture. False: nothing to draw. A replaced texture or upload buffer may still be read by
+    // earlier pictures on the GPU, so this picture's slot keeps it until its own fence is reached.
+    bool prepare(ID3D12GraphicsCommandList* list,Slot& slot,unsigned which,const GpuOverlayImage* image,float (&rect)[4]){
+        auto& layer=layers[which];auto& upload=slot.upload[which];
+        layer.pending=0;
+        if(!image||!image->valid())return false;
+        const DXGI_FORMAT format=image->format==OverlayPixelFormat::Bgra8Premultiplied?DXGI_FORMAT_B8G8R8A8_UNORM:DXGI_FORMAT_R8G8B8A8_UNORM;
+        if(!layer.texture||layer.width!=image->rectW||layer.height!=image->rectH||layer.format!=format){
+            if(layer.texture)slot.retired.push_back(std::move(layer.texture));
+            layer=Layer{};
+            layer.texture=pipeline::makeTexture(device.Get(),image->rectW,image->rectH,format,false);
+            if(!layer.texture)return false;
+            layer.width=image->rectW;layer.height=image->rectH;layer.format=format;
+        }
+        if(layer.uploaded!=image->serial){
+            const size_t row=size_t(image->rectW)*4;
+            const unsigned rowPitch=(unsigned(row)+255)&~255u;
+            const uint64_t need=uint64_t(rowPitch)*image->rectH;
+            if(!upload||upload->GetDesc().Width<need){
+                upload=pipeline::makeUploadBuffer(device.Get(),(need+65535)&~uint64_t(65535));   // the slot is free: no GPU reader
+                if(!upload)return false;
+            }
+            void* mapped=nullptr;const D3D12_RANGE none{0,0};
+            if(FAILED(upload->Map(0,&none,&mapped)))return false;
+            for(unsigned y=0;y<image->rectH;++y)std::memcpy(static_cast<uint8_t*>(mapped)+size_t(rowPitch)*y,image->pixels.data()+row*y,row);
+            const D3D12_RANGE written{0,size_t(need)};upload->Unmap(0,&written);
+            D3D12_TEXTURE_COPY_LOCATION from{},to{};
+            from.pResource=upload.Get();from.Type=D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+            from.PlacedFootprint.Footprint={format,image->rectW,image->rectH,1,rowPitch};
+            to.pResource=layer.texture.Get();to.Type=D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+            transition(list,layer.texture.Get(),D3D12_RESOURCE_STATE_COMMON,D3D12_RESOURCE_STATE_COPY_DEST);
+            list->CopyTextureRegion(&to,0,0,0,&from,nullptr);
+            transition(list,layer.texture.Get(),D3D12_RESOURCE_STATE_COPY_DEST,D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+            layer.pending=image->serial;
+        }else transition(list,layer.texture.Get(),D3D12_RESOURCE_STATE_COMMON,D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
+        rect[0]=float(image->rectX)/float(image->canvasWidth);rect[1]=float(image->rectY)/float(image->canvasHeight);
+        rect[2]=float(image->rectW)/float(image->canvasWidth);rect[3]=float(image->rectH)/float(image->canvasHeight);
+        return true;
+    }
+    void record(ID3D12GraphicsCommandList* list,const PresentCapture::Frame& frame,unsigned index,const std::array<std::shared_ptr<const GpuOverlayImage>,2>& images){
+        auto& b=slots[index];const unsigned srvs=index*3;
         D3D12_SHADER_RESOURCE_VIEW_DESC srv{};srv.Format=frame.format;srv.ViewDimension=D3D12_SRV_DIMENSION_TEXTURE2D;
         srv.Shader4ComponentMapping=D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;srv.Texture2D.MipLevels=1;
-        staging.stageSrv(frame.texture,&srv,convert.heap.Get(),index);
+        staging.stageSrv(frame.texture,&srv,convert.heap.Get(),srvs);
+        float rects[2][4]{};std::array<bool,2> drawn{};
+        for(unsigned i=0;i<2;++i){
+            drawn[i]=prepare(list,b,i,images[i].get(),rects[i]);
+            srv.Format=drawn[i]?layers[i].format:DXGI_FORMAT_R8G8B8A8_UNORM;
+            staging.stageSrv(drawn[i]?layers[i].texture.Get():nullptr,&srv,convert.heap.Get(),srvs+1+i);
+        }
         D3D12_RESOURCE_BARRIER source{};source.Type=D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
         source.Transition.pResource=frame.texture;source.Transition.Subresource=D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
         source.Transition.StateBefore=D3D12_RESOURCE_STATE_COMMON;source.Transition.StateAfter=D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
         list->ResourceBarrier(1,&source);
         states.transition(list,y.Get(),D3D12_RESOURCE_STATE_UNORDERED_ACCESS);states.transition(list,uv.Get(),D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-        const float constants[8]={std::bit_cast<float>(width),std::bit_cast<float>(height),std::bit_cast<float>(inputWidth),std::bit_cast<float>(inputHeight),
-            std::bit_cast<float>(hdrMode),std::bit_cast<float>(unsigned(highQuality)|(sdMatrix()?2u:0u)),std::bit_cast<float>(contentWidth),std::bit_cast<float>(contentHeight)};
-        convert.bind(list,constants,pipeline::gpuHandleOf(convert,index).ptr,pipeline::gpuHandleOf(convert,kSlots).ptr);
+        const float constants[16]={std::bit_cast<float>(width),std::bit_cast<float>(height),std::bit_cast<float>(inputWidth),std::bit_cast<float>(inputHeight),
+            std::bit_cast<float>(hdrMode),std::bit_cast<float>(unsigned(frame.highQuality)|(sdMatrix()?2u:0u)),std::bit_cast<float>(contentWidth),std::bit_cast<float>(contentHeight),
+            rects[0][0],rects[0][1],rects[0][2],rects[0][3],rects[1][0],rects[1][1],rects[1][2],rects[1][3]};
+        convert.bind(list,constants,pipeline::gpuHandleOf(convert,srvs).ptr,pipeline::gpuHandleOf(convert,kSlots*3).ptr);
         list->Dispatch((width+15)/16,(height+15)/16,1);
         states.uavBarrier(list,y.Get());states.uavBarrier(list,uv.Get());
         states.transition(list,y.Get(),D3D12_RESOURCE_STATE_COPY_SOURCE);states.transition(list,uv.Get(),D3D12_RESOURCE_STATE_COPY_SOURCE);
         std::swap(source.Transition.StateBefore,source.Transition.StateAfter);list->ResourceBarrier(1,&source);
+        for(unsigned i=0;i<2;++i)if(drawn[i])transition(list,layers[i].texture.Get(),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,D3D12_RESOURCE_STATE_COMMON);
         auto copy=[&](ID3D12Resource* from,DXGI_FORMAT fmt,unsigned w,unsigned h,uint64_t offset){
             D3D12_TEXTURE_COPY_LOCATION a{},z{};a.pResource=from;a.Type=D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
             z.pResource=b.read.Get();z.Type=D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
@@ -169,7 +231,9 @@ struct NdiOutput::State final : sink::RecordingAudioSink {
     std::atomic<int> stateCode{int(NdiState::Off)};
     std::atomic<unsigned> maxHeight{1080},receivers{0},width{0},height{0},audioChannels{0};
     std::atomic<uint64_t> epoch{1},audioEpoch{1},gridResets{0},starts{0};
-    std::atomic<uint64_t> frames{0},dropped{0},audioBlocks{0},audioDropped{0};
+    std::atomic<uint64_t> frames{0},dropped{0},audioBlocks{0},audioDropped{0},overlayFrames{0};
+    OverlayStack overlays;                    // the UI draws here at `extent` (NdiOutput.h)
+    std::atomic<bool> includeOverlays{false};
     mutable std::atomic<int64_t> installedProbeAt{0};mutable std::atomic<bool> installedProbe{false};
     std::atomic<std::shared_ptr<Surfaces>> surfaces;
     std::mutex control,groupMutex;
@@ -186,11 +250,15 @@ struct NdiOutput::State final : sink::RecordingAudioSink {
     D3D12_RESOURCE_STATES pendingY=D3D12_RESOURCE_STATE_COMMON,pendingUV=D3D12_RESOURCE_STATE_COMMON;
     CameraGrid grid;
     uint64_t gridSeen=0,nextOrder=0;
+    std::array<uint64_t,2> pendingOverlays{},sentOverlays{};   // serials in the recorded and the last submitted picture
     // Audio owner thread only.
     const void* renderer=nullptr;
     int64_t rendererLastUs=0;
 
     ~State() override{if(wake)CloseHandle(wake);if(done)CloseHandle(done);if(gpuDone)CloseHandle(gpuDone);}
+    void overlayExtent(uint64_t packed){
+        overlays.subtitles.extent.store(packed,std::memory_order_relaxed);overlays.gameSubHud.extent.store(packed,std::memory_order_relaxed);
+    }
     void setError(std::wstring why){
         {std::lock_guard lock(textMutex);error=std::move(why);}
     }
@@ -233,7 +301,7 @@ void NdiOutput::State::run(){
     uint64_t attempted=0;
     int64_t utcOffset=0,lastVideoStamp=0,lastPoll=0,lastReport=0;
     unsigned loggedW=0,loggedH=0;
-    uint64_t reportFrames=0,reportDropped=0,reportAudio=0;
+    uint64_t reportFrames=0,reportDropped=0,reportAudio=0,reportOverlays=0;
     std::vector<float> planar;
     auto release=[&]{
         if(!held)return;
@@ -281,7 +349,7 @@ void NdiOutput::State::run(){
                 const std::wstring name=std::wstring(host,n)+L" ("+std::wstring(options.sourceName.begin(),options.sourceName.end())+L")";
                 std::lock_guard lock(textMutex);sourceName=name;error.clear();
             }
-            lastPoll=0;lastReport=now100();reportFrames=frames;reportDropped=dropped;reportAudio=audioBlocks;
+            lastPoll=0;lastReport=now100();reportFrames=frames;reportDropped=dropped;reportAudio=audioBlocks;reportOverlays=overlayFrames;
             stateCode=int(NdiState::Ready);
             log::info("ndi",std::format("source announced name={} clockVideo=0 clockAudio=0 fps={} slots={} maxHeight={}",options.sourceName,kFps,kSlots,maxHeight.load()));
         }
@@ -294,7 +362,7 @@ void NdiOutput::State::run(){
             if(count!=before){
                 receivers=count;
                 if(!before)needPicture=true;
-                if(!count){release();loggedW=loggedH=0;}
+                if(!count){release();overlayExtent(0);loggedW=loggedH=0;}
                 log::info("ndi",std::format("connections {} -> {}",before,count));
             }
         }
@@ -312,6 +380,7 @@ void NdiOutput::State::run(){
                 auto& b=*pick;
                 const uint64_t completed=b.fence->GetCompletedValue();
                 if(completed<b.value){pendingGpu=true;break;}
+                b.retired.clear();
                 if(completed==UINT64_MAX){deviceLost=true;b.fence.Reset();b.state=0;continue;}
                 b.state=3;
                 const bool send=sender&&want&&receivers.load()>0&&b.epoch==epoch.load();
@@ -371,10 +440,10 @@ void NdiOutput::State::run(){
         }
         if(sender&&receivers.load()&&now-lastReport>=100000000){
             const double seconds=double(now-lastReport)/1e7;
-            log::info("ndi",std::format("sent connections={} {}x{} video={:.1f}fps dropped={} audioBlocks={:.1f}/s audioChannels={} audioDropped={} frames={}",
+            log::info("ndi",std::format("sent connections={} {}x{} video={:.1f}fps dropped={} audioBlocks={:.1f}/s audioChannels={} audioDropped={} frames={} withOverlays={}",
                 receivers.load(),width.load(),height.load(),double(frames-reportFrames)/seconds,dropped-reportDropped,
-                double(audioBlocks-reportAudio)/seconds,audioChannels.load(),audioDropped.load(),frames.load()));
-            lastReport=now;reportFrames=frames;reportDropped=dropped;reportAudio=audioBlocks;
+                double(audioBlocks-reportAudio)/seconds,audioChannels.load(),audioDropped.load(),frames.load(),overlayFrames-reportOverlays));
+            lastReport=now;reportFrames=frames;reportDropped=dropped;reportAudio=audioBlocks;reportOverlays=overlayFrames;
         }
         if(shutdown.load()){
             const bool gpu=group&&group->gpuPending();
@@ -408,7 +477,8 @@ void NdiOutput::start(uint32_t maxHeight){
     if(!s.ring.samples)s.ring.samples=std::make_unique<float[]>(AudioRing::kSamples);
     ++s.epoch;++s.audioEpoch;++s.gridResets;++s.starts;
     s.setError({});
-    s.frames=s.dropped=s.audioBlocks=s.audioDropped=0;
+    s.frames=s.dropped=s.audioBlocks=s.audioDropped=s.overlayFrames=0;
+    s.overlayExtent(0);
     s.stateCode=int(NdiState::Starting);
     s.armed=true;
     if(!s.thread.joinable()){
@@ -425,7 +495,7 @@ void NdiOutput::stop(){
     std::lock_guard lock(s.control);
     if(!s.armed.exchange(false))return;
     if(s.options.tapAudio)sink::removeRecordingAudioSink(&s);
-    ++s.epoch;++s.audioEpoch;
+    ++s.epoch;++s.audioEpoch;s.overlayExtent(0);
     s.stateCode=int(NdiState::Off);s.setError({});
     SetEvent(s.wake);
     log::info("ndi","disabled");
@@ -442,8 +512,15 @@ void NdiOutput::discontinuity(){
 }
 void NdiOutput::sessionEnded(){
     auto& s=*state_;
-    ++s.epoch;++s.audioEpoch;++s.gridResets;
+    ++s.epoch;++s.audioEpoch;++s.gridResets;s.overlayExtent(0);
     if(s.armed.load()){s.releaseHeld=true;SetEvent(s.wake);}
+}
+OverlayStack& NdiOutput::overlays(){return state_->overlays;}
+void NdiOutput::setIncludeOverlays(bool include){
+    auto& s=*state_;
+    if(s.includeOverlays.exchange(include)==include)return;
+    if(!include)s.overlayExtent(0);
+    log::info("ndi",std::format("includeOverlays={}",include));
 }
 NdiOutputStatus NdiOutput::status()const{
     const auto& s=*state_;
@@ -464,8 +541,14 @@ NdiOutputStatus NdiOutput::status()const{
 }
 bool NdiOutput::needsFrame()const{
     const auto& s=*state_;
-    return s.armed.load(std::memory_order_relaxed)&&s.stateCode.load(std::memory_order_relaxed)==int(NdiState::Ready)&&
-           s.receivers.load(std::memory_order_relaxed)&&s.needPicture.load(std::memory_order_relaxed);
+    if(!s.armed.load(std::memory_order_relaxed)||s.stateCode.load(std::memory_order_relaxed)!=int(NdiState::Ready)||
+       !s.receivers.load(std::memory_order_relaxed))return false;
+    if(s.needPicture.load(std::memory_order_relaxed))return true;
+    // Paused: record() tells the UI the size to draw at, so one picture has to go through it once
+    // overlays are wanted; and they can change while the picture does not. One more carries them.
+    const bool include=s.includeOverlays.load(std::memory_order_relaxed);
+    if(include&&!s.overlays.subtitles.extent.load(std::memory_order_relaxed))return true;
+    return s.sentOverlays[0]!=(include?s.overlays.subtitles.serial():0)||s.sentOverlays[1]!=(include?s.overlays.gameSubHud.serial():0);
 }
 // A picture is stamped at its flip, so VideoPresenter::prepareAhead() must not record
 // it early (#526) - but only while somebody receives: with the output on and nobody
@@ -497,11 +580,16 @@ bool NdiOutput::record(ID3D12GraphicsCommandList* list,const Frame& frame){
         if(!next->create(device.Get(),frame,cap)){s.fail(L"NDI 输出：显卡输出初始化失败","GPU surfaces could not be created");return false;}
         s.surfaces.store(next);group=std::move(next);
     }
+    const bool include=s.includeOverlays.load(std::memory_order_relaxed);
+    if(include)s.overlayExtent(GpuOverlayMailbox::pack(group->contentWidth,group->contentHeight));
     unsigned index=kSlots;
     for(unsigned i=0;i<kSlots;++i){int free=0;if(group->slots[i].state.compare_exchange_strong(free,1)){index=i;break;}}
     if(index==kSlots){++s.dropped;return false;}
     s.pendingY=group->states.get(group->y.Get());s.pendingUV=group->states.get(group->uv.Get());
-    group->record(list,frame,index,frame.highQuality);
+    std::array<std::shared_ptr<const GpuOverlayImage>,2> images;
+    if(include)images={s.overlays.subtitles.snapshot(),s.overlays.gameSubHud.snapshot()};
+    for(unsigned i=0;i<2;++i)s.pendingOverlays[i]=images[i]&&images[i]->valid()?images[i]->serial:0;
+    group->record(list,frame,index,images);
     auto& slot=group->slots[index];
     slot.stamp=stamp;slot.order=++s.nextOrder;slot.epoch=s.epoch.load();
     s.pending=group;s.pendingIndex=int(index);
@@ -510,12 +598,16 @@ bool NdiOutput::record(ID3D12GraphicsCommandList* list,const Frame& frame){
 void NdiOutput::submitted(ID3D12Fence* fence,uint64_t value){
     auto& s=*state_;if(!s.pending)return;
     if(!fence||!value){discarded();return;}
+    for(auto& layer:s.pending->layers)if(layer.pending){layer.uploaded=layer.pending;layer.pending=0;}
+    s.sentOverlays=s.pendingOverlays;
+    if(s.sentOverlays[0]||s.sentOverlays[1])++s.overlayFrames;
     auto& b=s.pending->slots[size_t(s.pendingIndex)];b.fence=fence;b.value=value;b.state=2;
     if(s.gpuDone)fence->SetEventOnCompletion(value,s.gpuDone);   // wakes the output thread; nobody waits here
     s.pending.reset();s.pendingIndex=-1;SetEvent(s.wake);
 }
 void NdiOutput::discarded(){
     auto& s=*state_;if(!s.pending)return;
+    for(auto& layer:s.pending->layers)layer.pending=0;   // never reached the GPU: uploaded again next time
     s.pending->states.set(s.pending->y.Get(),s.pendingY);s.pending->states.set(s.pending->uv.Get(),s.pendingUV);
     s.pending->slots[size_t(s.pendingIndex)].state=0;s.pending.reset();s.pendingIndex=-1;
 }

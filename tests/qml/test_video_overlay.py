@@ -46,6 +46,7 @@ class Bridge(QObject):
     captionChanged = Signal()
     recordingChanged = Signal()
     virtualCameraChanged = Signal()
+    ndiOutputChanged = Signal()
     gameSubHudLoadFailed = Signal(str)
     def __init__(self):
         super().__init__()
@@ -56,6 +57,7 @@ class Bridge(QObject):
         self.calls = 0
         self.include_hud = False
         self.vcam_enabled = False
+        self.ndi_state = {}
         self.prefs = dict(gameSubSize=1, gameSubPosition=0, virtualCameraSubtitles=False)
         self.bottom_inset = 0
         self.output_summary = '1920x1080'
@@ -71,6 +73,8 @@ class Bridge(QObject):
     def recordingState(self): return dict(includeGameSubHud=self.include_hud)
     @Property(bool, notify=virtualCameraChanged)
     def virtualCameraEnabled(self): return self.vcam_enabled
+    @Property('QVariantMap', notify=ndiOutputChanged)
+    def ndiOutputState(self): return self.ndi_state
     @Slot('QVariantMap')
     def updateDisplayHud(self, state): self.display_states.append(dict(state))
     @Slot('QVariantMap')
@@ -541,6 +545,27 @@ Window {
     check('re-enabling virtual camera subtitles resumes capture HUD',bridge.capture_states[-1].get('active') is True)
     bridge.vcam_enabled=False;bridge.virtualCameraChanged.emit();wait()
     check('stopping virtual camera pushes inactive capture state',bridge.capture_states[-1]==dict(active=False))
+
+    # Capture HUD: NDI output path (fork-only); drawn only while somebody receives.
+    sent=len(bridge.capture_states)
+    bridge.ndi_state=dict(enabled=True,receivers=0);bridge.ndiOutputChanged.emit();wait()
+    check('NDI output without a receiver sends no capture HUD',len(bridge.capture_states)==sent)
+    bridge.ndi_state=dict(enabled=True,receivers=1);bridge.ndiOutputChanged.emit();wait()
+    check('NDI receiver starts the capture HUD (subtitles on by default)',
+          len(bridge.capture_states)>sent and bridge.capture_states[-1].get('active') is True)
+    bridge.prefs['ndiOutputSubtitles']=False;bridge.preferencesChanged.emit();wait()
+    check('turning NDI subtitles off pushes inactive capture state',bridge.capture_states[-1]==dict(active=False))
+    bridge.prefs['ndiOutputSubtitles']=True;bridge.preferencesChanged.emit();wait()
+    check('turning NDI subtitles on resumes the capture HUD',bridge.capture_states[-1].get('active') is True)
+    sent=len(bridge.capture_states)
+    bridge.include_hud=True;bridge.recordingChanged.emit();wait()
+    check('a recording started while NDI is received gets the HUD at once',
+          len(bridge.capture_states)>sent and bridge.capture_states[-1].get('active') is True)
+    bridge.include_hud=False;bridge.recordingChanged.emit();wait()
+    check('stopping it keeps the HUD for the NDI receiver',bridge.capture_states[-1].get('active') is True)
+    bridge.ndi_state=dict(enabled=True,receivers=0);bridge.ndiOutputChanged.emit();wait()
+    check('the last NDI receiver leaving stops the capture HUD',bridge.capture_states[-1]==dict(active=False))
+    bridge.ndi_state={};bridge.ndiOutputChanged.emit();wait()
 
     # Load failure signal from C++ in-swapchain renderer.
     err_msg='未安装增强显示包，请检查 GameSub/ui/Hud.qml'

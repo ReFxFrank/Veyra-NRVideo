@@ -413,6 +413,8 @@ public:
     // Optional NDI(R) output (fork-only, NdiOutput.h): off until switched on; maxHeight 1080/1440/2160.
     void setNdiOutput(bool enabled,uint32_t maxHeight);
     NdiOutputStatus ndiOutputSnapshot()const;
+    void setNdiOutputIncludeOverlays(bool enabled);
+    OverlayStack& ndiOverlays() noexcept { return ndiOutput_->overlays(); }
     OverlayStack& displayOverlays() noexcept { return displayOverlays_; }
     OverlayStack& captureOverlays() noexcept { return captureOverlays_; }
     // On-screen text for live translation (ScreenTextCapture.h): while enabled, a

@@ -445,6 +445,12 @@ struct QmlPlayerBridge::Impl {
     std::unique_ptr<RecordingHudRenderer> recordingHud;
     QVariantMap virtualCameraState;
     QVariantMap ndiOutputState;   // fork-only NDI(R) output
+    SubtitleRasterizer ndiSubtitleRasterizer;
+    std::unique_ptr<RecordingHudRenderer> ndiHud;
+    QVariantMap captureHudState;  // the last HUD state QML sent, for an NDI receiver that joins later
+    bool ndiOverlaysOn = false;
+    void clearNdiSubtitles();
+    void drawNdiSubtitles(const std::vector<SubtitleLine>& lines, const SubtitleView& view);
     uint64_t recordingSaved = 0;   // LiveRecorder's finished-file counter already announced
     QVariantMap replayState;       // the instant replay buffer (#103)
     uint64_t replaySaved = 0;      // its saved-clip counter already announced

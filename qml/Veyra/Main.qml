@@ -285,6 +285,11 @@ Window {
             || (veyra.recordingState?.active === true && recordOverlaysEnabled)
             || (veyra.replayEnabled === true && recordOverlaysEnabled)
             || (veyra.virtualCameraEnabled === true && virtualCamOverlaysEnabled))
+    // Fork-only NDI output, only while somebody receives. Apart from gameSubCaptureActive, so that
+    // a recording or the camera starting meanwhile still changes that one and gets its HUD at once.
+    readonly property bool gameSubNdiActive: veyra.gameSubEnabled === true
+        && veyra.preferences?.ndiOutputSubtitles !== false
+        && veyra.ndiOutputState?.enabled === true && Number(veyra.ndiOutputState?.receivers || 0) > 0
 
     // In-swapchain GPU HUD state controller (zero external HWND, zero duplicate QML engine).
     QtObject {
@@ -352,13 +357,13 @@ Window {
         }
         function scheduleCaptureSync() {
             if (!ready || captureSyncQueued) return
-            if (!root.gameSubCaptureActive && !lastCaptureActive) return
+            if (!root.gameSubCaptureActive && !root.gameSubNdiActive && !lastCaptureActive) return
             captureSyncQueued = true
             Qt.callLater(flushCaptureHud)
         }
         function flushCaptureHud() {
             captureSyncQueued = false
-            if (root.gameSubCaptureActive) {
+            if (root.gameSubCaptureActive || root.gameSubNdiActive) {
                 lastCaptureActive = true
                 if (typeof veyra.updateCaptureHud === "function")
                     veyra.updateCaptureHud(root.gameSubHudState)
@@ -383,6 +388,7 @@ Window {
             target: root
             function onGameSubDisplayActiveChanged() { videoOverlayController.scheduleDisplaySync() }
             function onGameSubCaptureActiveChanged() { videoOverlayController.scheduleCaptureSync() }
+            function onGameSubNdiActiveChanged() { videoOverlayController.scheduleCaptureSync() }
             function onGameSubHudStateChanged() {
                 videoOverlayController.scheduleDisplaySync()
                 videoOverlayController.scheduleCaptureSync()

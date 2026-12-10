@@ -209,6 +209,112 @@ static void gpu(const std::wstring& fakePath){
             require(std::abs(y-81.5)<=2&&std::abs(cb-90.3)<=2&&std::abs(cr-240)<=2,"BT.601 below 720 lines");
         }
 
+        // Subtitles and game HUD: drawn at the sent size, in the picture only while included.
+        {
+            auto& stack=output.overlays();
+            auto box=[](unsigned w,unsigned h,unsigned x,unsigned y,unsigned rw,unsigned rh,engine::OverlayPixelFormat format,std::array<uint8_t,4> px){
+                auto image=std::make_shared<engine::GpuOverlayImage>();
+                image->serial=engine::GpuOverlayMailbox::nextSerial();image->canvasWidth=w;image->canvasHeight=h;
+                image->rectX=x;image->rectY=y;image->rectW=rw;image->rectH=rh;image->format=format;
+                image->pixels.resize(size_t(rw)*rh*4);for(size_t i=0;i<image->pixels.size();++i)image->pixels[i]=px[i%4];
+                return image;
+            };
+            using Rgb=std::array<double,3>;
+            std::vector<uint8_t> bytes;ndi::VideoFrameV2 v;
+            auto send=[&]{
+                const size_t before=fake.counts().video;bool ok=false;
+                for(unsigned attempt=0;attempt<10&&!ok;++attempt){
+                    list=ring.acquireNext(slot,status);require(list,"command list");draw(list,0,1.f);
+                    ok=output.record(list,frame);require(ring.submitAndSignal(slot),"submit");
+                    if(ok)output.submitted(ctx.fence(),ring.lastSignaledValue());else Sleep(20);
+                }
+                require(ok&&waitFor([&]{return fake.counts().video>before;},3000),"overlay picture sent");
+                require(fake.video(fake.counts().video-1,&v),"overlay picture header");
+                bytes.resize(size_t(v.lineStride)*v.height*3/2);require(fake.lastBytes(bytes.data(),bytes.size())==bytes.size(),"overlay picture bytes");
+            };
+            auto matches=[&](unsigned x,unsigned y,Rgb c){
+                const auto want=yuv(c);const size_t uv=size_t(v.lineStride)*v.height+size_t(y/2)*v.lineStride+(x&~1u);
+                const bool ok=std::abs(bytes[size_t(y)*v.lineStride+x]-want[0])<=2&&std::abs(bytes[uv]-want[1])<=2&&std::abs(bytes[uv+1]-want[2])<=2;
+                if(!ok)std::printf("at %u,%u Y=%u Cb=%u Cr=%u expected %.1f %.1f %.1f\n",x,y,bytes[size_t(y)*v.lineStride+x],bytes[uv],bytes[uv+1],want[0],want[1],want[2]);
+                return ok;
+            };
+            const Rgb red{1,0,0},green{0,1,0},blue{0,0,1},white{1,1,1};
+            output.sessionEnded();
+            require(!stack.subtitles.extent.load(),"no size asked for before a picture");
+            // Switched on while paused with nothing drawn yet: one picture tells the UI the size, then it waits.
+            send();require(!output.needsFrame(),"nothing pending");
+            output.setIncludeOverlays(true);require(output.needsFrame(),"switched on while paused: a picture to announce the size");
+            send();require(stack.subtitles.extent.load()==engine::GpuOverlayMailbox::pack(1920,1080)&&!output.needsFrame(),"size announced once");
+            output.setIncludeOverlays(false);
+            // Not included: whatever is in the stack stays out, and nothing is asked for.
+            stack.subtitles.publish(box(1920,1080,100,900,200,100,engine::OverlayPixelFormat::Bgra8Premultiplied,{255,255,255,255}));
+            send();
+            require(matches(200,950,red)&&!stack.subtitles.extent.load(),"overlays off: the plain picture, nothing asked of the UI");
+            require(!output.needsFrame(),"overlays off: nothing pending");
+            // Included: a 3840x2160 picture sent at 1080p asks for 1920x1080. BGRA opaque white
+            // over red; RGBA half-transparent blue (premultiplied) over green.
+            output.setIncludeOverlays(true);
+            require(output.needsFrame(),"a paused picture goes out again for changed subtitles");
+            stack.gameSubHud.publish(box(1920,1080,400,100,200,100,engine::OverlayPixelFormat::Rgba8Premultiplied,{0,0,128,128}));
+            send();
+            require(stack.subtitles.extent.load()==engine::GpuOverlayMailbox::pack(1920,1080)&&stack.gameSubHud.extent.load()==engine::GpuOverlayMailbox::pack(1920,1080),
+                    "overlays asked for at the sent size");
+            require(matches(200,950,white)&&matches(100,900,white)&&matches(298,998,white),"subtitles over the picture, to the edges of their box");
+            require(matches(96,950,red)&&matches(304,950,red)&&matches(200,896,red)&&matches(200,1004,red),"nothing outside the subtitle box");
+            require(matches(500,150,{0,127./255,128./255})&&matches(500,300,green),"half-transparent HUD over the picture");
+            require(!output.needsFrame(),"one picture is enough for a change");
+            // The same picture again, then another size and position, then one discarded list.
+            send();require(matches(200,950,white),"unchanged overlay is still drawn");
+            stack.subtitles.publish(box(1920,1080,700,500,300,60,engine::OverlayPixelFormat::Bgra8Premultiplied,{0,0,255,255}));
+            require(output.needsFrame(),"changed subtitles ask for a picture");
+            bool recorded=false;
+            for(unsigned attempt=0;attempt<10&&!recorded;++attempt){
+                list=ring.acquireNext(slot,status);require(list,"command list");recorded=output.record(list,frame);
+                if(recorded)output.discarded();
+                require(ring.discardRecording(),"discard");if(!recorded)Sleep(20);
+            }
+            require(recorded&&output.needsFrame(),"a discarded picture does not count as sent");
+            send();require(matches(850,530,red)&&matches(200,950,red),"new subtitles drawn and the old ones gone after a discarded picture");
+            // Changing text while earlier pictures wait on the GPU: the queue is held, three pictures with
+            // three overlay sizes are recorded, then it runs. The replaced textures must still be there.
+            ComPtr<ID3D12Fence> gate;require(SUCCEEDED(ctx.device()->CreateFence(0,D3D12_FENCE_FLAG_NONE,IID_PPV_ARGS(&gate))),"gate");
+            for(unsigned round=1;round<=10;++round){
+                const size_t before=fake.counts().video;unsigned recordedNow=0;
+                require(SUCCEEDED(ctx.directQueue()->Wait(gate.Get(),round)),"hold the queue");
+                for(unsigned i=0;i<3;++i){
+                    Sleep(25);
+                    stack.subtitles.publish(box(1920,1080,100,900,200+round*8+i*2,40+i,engine::OverlayPixelFormat::Bgra8Premultiplied,{255,255,255,255}));
+                    list=ring.acquireNext(slot,status);require(list,"command list");draw(list,0,1.f);
+                    const bool ok=output.record(list,frame);require(ring.submitAndSignal(slot),"submit");
+                    if(ok){output.submitted(ctx.fence(),ring.lastSignaledValue());++recordedNow;}
+                }
+                require(recordedNow==3&&fake.counts().video==before,"three pictures waiting on the GPU");
+                require(SUCCEEDED(gate->Signal(round)),"release the queue");
+                require(waitFor([&]{return fake.counts().video==before+3;},3000),"all three sent");
+                require(fake.lastBytes(bytes.data(),bytes.size())==bytes.size()&&matches(200,920,white)&&matches(200,950,red),"newest overlay in the newest picture");
+                require(SUCCEEDED(ctx.device()->GetDeviceRemovedReason()),"device kept");
+            }
+            stack.subtitles.publish(box(1920,1080,100,900,200,79,engine::OverlayPixelFormat::Bgra8Premultiplied,{255,255,255,255}));send();
+            // Another output size: the old drawing is stretched until the UI has drawn the new one.
+            output.setMaxHeight(1440);send();
+            require(v.width==2560&&stack.subtitles.extent.load()==engine::GpuOverlayMailbox::pack(2560,1440),"new size asked for after a size switch");
+            require(matches(268,1226,white),"old drawing in the same place at the new size");
+            output.setMaxHeight(1080);
+            stack.subtitles.publish({});stack.gameSubHud.publish({});send();
+            require(matches(200,920,red)&&matches(500,150,green),"cleared overlays leave the plain picture");
+            stack.subtitles.publish(box(1920,1080,100,900,200,100,engine::OverlayPixelFormat::Bgra8Premultiplied,{255,255,255,255}));
+            send();require(matches(200,950,white),"subtitles back");
+            output.setIncludeOverlays(false);
+            require(!stack.subtitles.extent.load()&&output.needsFrame(),"switching off asks for a clean picture");
+            send();require(matches(200,950,red)&&!output.needsFrame(),"switched off: the plain picture");
+            // The receiver leaving stops the drawing too.
+            output.setIncludeOverlays(true);send();require(stack.subtitles.extent.load()!=0,"included again");
+            fake.setConnections(0);require(waitFor([&]{return output.status().receivers==0&&!stack.subtitles.extent.load();},2000),"no receiver: nothing asked of the UI");
+            fake.setConnections(1);require(waitFor([&]{return output.status().receivers==1;},2000),"receiver back");
+            output.setIncludeOverlays(false);stack.subtitles.publish({});
+            std::printf("PASS overlays\n");
+        }
+
         // Cadence and sound: 240 presented frames at 120 fps (jittered +-0.75 ms), stereo
         // in 10 ms blocks; a second endpoint's 5.1 must be ignored while the first plays.
         {

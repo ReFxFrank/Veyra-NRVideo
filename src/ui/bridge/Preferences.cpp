@@ -414,7 +414,7 @@ bool QmlPlayerBridge::setPreference(const QString& key, const QVariant& value) {
         {"vfgHighFlowResolution", {384, 540}},
         {"vsrStrength", {0, 100}},
         {"nisSharpness", {0, 100}}};
-    static const QStringList flags{"gameSubEnabled", "recordHevc", "recordCfr", "recordAudio", "recordGameSubHud", "virtualCameraSubtitles", "recordMic", "recordMicTrack", "replayEnabled", "subtitleEnabled", "subtitleBackground", "subtitleFit",
+    static const QStringList flags{"gameSubEnabled", "recordHevc", "recordCfr", "recordAudio", "recordGameSubHud", "virtualCameraSubtitles", "ndiOutputSubtitles", "recordMic", "recordMicTrack", "replayEnabled", "subtitleEnabled", "subtitleBackground", "subtitleFit",
                                    "subtitleSecondLanguage", "audioForceStereo", "captureAudioMonitor", "captureHdmiPassthrough", "holdCompare",
                                    "magewellLowLatency", "blackmagicNativeCapture", "captureShowAllFrameRates", "cinePillHidden", "exportStopsPlayback", "obsGameCapture", "autoResume", "startFullscreen", "fullscreenMemoryProtection", "prewarmEnhancement", "prewarmNgxCore", "processAtDisplaySize", "hdrFgCompatibility", "computeOnMonitorGpu", "deinterlace", "networkAutoReconnect",
                                    // 设置 → 外观 → 启动动画 / 启动音乐 / 剔除遮罩（2.1.9）
@@ -607,6 +607,11 @@ void QmlPlayerBridge::applyPreference(const QString& key) {
     }
     if(key==QLatin1String("virtualCameraFps")&&virtualCameraEnabled())setVirtualCameraEnabled(true);
     if(key==QLatin1String("ndiOutputSize")&&ndiOutputEnabled())setNdiOutputEnabled(true);
+    if(key==QLatin1String("ndiOutputSubtitles")){
+        impl_->engine.setNdiOutputIncludeOverlays(impl_->prefBool("ndiOutputSubtitles",true));
+        syncNdiOverlays();
+        return;
+    }
     if(key==QLatin1String("virtualCameraSubtitles")){
         const bool include=impl_->prefBool("virtualCameraSubtitles",true);
         impl_->engine.setVirtualCameraIncludeOverlays(include);
@@ -961,6 +966,7 @@ void QmlPlayerBridge::updateGameSubGpuPriorityCap() {
     const bool separateGpuOverlay =
         (i.displayHud && i.displayHud->usesSeparateGpuDevice()) ||
         (i.recordingHud && i.recordingHud->usesSeparateGpuDevice()) ||
+        (i.ndiHud && i.ndiHud->usesSeparateGpuDevice()) ||
         (!softwareUiActive() && i.prefString("uiRenderer") == QLatin1String("gpu"));
     const bool protect = gameSubProtectGpuPriority(automatic, gameSubEnabled(), playing,
         i.prefInt("gameSubRadioEnabled",1)!=0, i.prefInt("gameSubNpcEnabled",1)!=0,

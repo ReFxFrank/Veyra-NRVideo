@@ -1727,6 +1727,11 @@ public:
     QVariantMap ndiOutputState()const;
     int ndiOutputSize()const;
     void pollNdiOutput();
+    // Subtitles and game HUD in the NDI picture: drawn only while the output is on, the
+    // preference is on and somebody receives.
+    bool ndiOverlaysNeeded()const;
+    void syncNdiOverlays();
+    void updateNdiHud();
     Q_INVOKABLE bool stopRecording(const QString& source = QString());
     Q_INVOKABLE void toggleRecording(const QString& source = QString());
     Q_INVOKABLE void chooseRecordingDirectory();

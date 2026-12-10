@@ -1067,6 +1067,9 @@ QmlPlayerBridge::~QmlPlayerBridge() {
     // Tear down offscreen HUD renderers and clear GPU overlay mailboxes before engine stops.
     impl_->displayHud.reset();
     impl_->recordingHud.reset();
+    impl_->ndiHud.reset();
+    impl_->ndiOverlaysOn = false;
+    impl_->clearNdiSubtitles();
     impl_->activeRecordingHudMailbox.reset();
     impl_->displaySubtitleRasterizer.clearCache();
     impl_->captureSubtitleRasterizer.clearCache();
