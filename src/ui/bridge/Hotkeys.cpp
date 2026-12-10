@@ -125,7 +125,7 @@ bool QmlPlayerBridge::pickFgMultiplier(int multiplier) {
         veyra::log::info("ui-fullscreen", std::format("bar fg multiplier {}->{} refused", current, multiplier));
         return false;
     }
-    impl_->hotkeyFailedMultiplier = 0;  // an explicit pick, as LocalControl's FgMultiplierSet
+    impl_->hotkeyFailedMultiplier = 0;  // an explicit pick starts the key's cycle afresh
     veyra::log::info("ui-fullscreen", std::format("bar fg multiplier {}->{}", current, multiplier));
     emit notice(fgRateNotice(multiplier), false);
     return true;

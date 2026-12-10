@@ -24757,7 +24757,7 @@
   },
   {
    "zh": "对比时补帧暂停，关闭对比后恢复",
-   "src": "qml/ProDisplayPanel.qml",
+   "src": "qml/FullscreenTimingPanel.qml",
    "zh-TW": "對比時補幀暫停，關閉對比後恢復",
    "en": "Frame generation pauses while comparing and resumes when comparison is off",
    "ja": "比較中はフレーム生成を一時停止し、比較をオフにすると再開します",
@@ -31394,7 +31394,7 @@
   {
    "zh": "录制、截图、预设、补帧、超分、NR 与对比。每次开启都会生成新凭据，并在开启期间写入数据文件夹的 control.json，本账户下运行的程序都能读取；只把连接信息交给信任的本机工具。",
    "src": "qml/SettingsPage.qml",
-   "zh-TW": "錄製、擷圖、預設、補幀、超解析、NR 與對比。每次開啟都會產生新憑證，並在開啟期間寫入資料夾中的 control.json，本帳戶下執行的程式都能讀取；只把連線資訊交給信任的本機工具。",
+   "zh-TW": "錄製、擷圖、預設、補幀、超解析、NR 與對比。每次開啟都會產生新憑證，並在開啟期間寫入資料目錄中的 control.json，本帳戶下執行的程式都能讀取；只把連線資訊交給信任的本機工具。",
    "en": "Recording, screenshots, presets, Frame Gen, SR, NR and Compare. Each time it is turned on a new credential is created and, while on, saved to control.json in the data folder, where any program running under this account can read it; share the connection details only with trusted tools on this computer.",
    "ja": "録画、スクリーンショット、プリセット、フレーム生成、超解像、NR、比較。オンにするたびに新しい資格情報が作られ、オンの間はデータフォルダーの control.json に保存されます（このアカウントで動くプログラムは読み取れます）。接続情報は信頼できるローカルツールにだけ渡してください。",
    "ko": "녹화, 스크린샷, 프리셋, 프레임 생성, SR, NR, 비교. 켤 때마다 새 자격 증명이 만들어지고, 켜져 있는 동안 데이터 폴더의 control.json에 저장됩니다(이 계정으로 실행되는 프로그램은 읽을 수 있음). 연결 정보는 신뢰할 수 있는 로컬 도구에만 제공하세요.",

@@ -37,11 +37,13 @@ Rectangle {
     // and SR at hand next to the preset pill. They need room: hidden on narrow bars
     // (the hotkeys still work), and the multiplier folds into one chip (tap = next
     // multiplier) until the segments fit or when the backend offers more than four.
+    // The controller and end-stream buttons and a fourth segment each ask for their own
+    // width, so the source title keeps some room.
     readonly property bool liveSource: veyra.hasSource === true && veyra.isCapture === true
     readonly property var fgChoices: veyra.fgMultiplierChoices || []
-    readonly property int controllerRoom: controllerPanelAvailable ? 36 : 0
-    readonly property bool liveEnhanceShown: liveSource && width >= 560 + controllerRoom
-    readonly property bool fgSegmentsShown: liveEnhanceShown && width >= 660 + controllerRoom
+    readonly property int liveExtraRoom: (controllerPanelAvailable ? 36 : 0) + (stopStream.visible ? 32 : 0)
+    readonly property bool liveEnhanceShown: liveSource && width >= 560 + liveExtraRoom
+    readonly property bool fgSegmentsShown: liveEnhanceShown && width >= 660 + liveExtraRoom + (fgChoices.length > 3 ? 28 : 0)
                                             && fgChoices.length > 0 && fgChoices.length <= 4
     readonly property bool seekPreviewOpen: hasTimeline && seekMouse.enabled && (seekMouse.containsMouse || seekArea.scrubbing)
     readonly property bool editing: volumeSlider.editing || volumeValue.editing
@@ -620,8 +622,11 @@ Rectangle {
                     spacing: 6
                     Text {
                         id: titleText
-                        Layout.fillWidth: false
-                        Layout.maximumWidth: Math.max(80, parent.width - (specText.visible ? Math.min(specText.implicitWidth, 160) + 12 : 0))
+                        objectName: "cine-title"
+                        // Takes what is left and elides; never runs under the right zone.
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        Layout.maximumWidth: Math.ceil(implicitWidth)
                         text: veyra.sourceName.length > 0 ? veyra.sourceName : qsTr("未打开")
                         color: Theme.t1
                         font.family: Theme.fontUi

@@ -49,7 +49,7 @@ Item {
         function formatTime(seconds) { return String(Math.floor(seconds)) }
         function logUi(category, text) {}
         function setWindowMask(window, rect) {}
-        // Live capture enhancement controls (fork Phase 3): the bar calls the hotkey actions.
+        // Live capture enhancement controls: the bar calls the hotkey actions.
         property bool fgEnabled: true
         property int fgMultiplier: 2
         property var fgMultiplierChoices: [{id:"2",label:"2X"},{id:"3",label:"3X"},{id:"4",label:"4X"}]
@@ -64,6 +64,8 @@ Item {
     Window { id: wideHost; width: 1920; height: 1080 }
     FullscreenBar { id: fullscreenBar; owner: wideHost; shown: false; pictureBottom: wideHost.height }
     Shortcut { sequence: "Right"; onActivated: veyra.seekBy(5) }
+    TextMetrics { id: narrowGlyphs; font.family: Theme.fontUi; font.pixelSize: 12; text: "iiiiiiiiii" }
+    TextMetrics { id: wideGlyphs; font.family: Theme.fontUi; font.pixelSize: 12; text: "WWWWWWWWWW" }
     SignalSpy { id: moveSpy; target: bar; signalName: "requestMove" }
     SignalSpy { id: hideSpy; target: bar; signalName: "requestHide" }
     SignalSpy { id: dialogSpy; target: bar; signalName: "requestDialog" }
@@ -80,6 +82,7 @@ Item {
             veyra.ps5 = {canEndStream:false, ending:false}
             veyra.hasSource = false
             veyra.currentPresetName = ""
+            veyra.sourceName = "Seek fixture"
             veyra.positionText = "0:30"
             veyra.durationText = "1:40"
             veyra.liveTimeshift = {enabled: false, available: false, start: 0, end: 0}
@@ -249,9 +252,10 @@ Item {
             for (const full of [true, false])
                 for (const controller of [false, true])
                     for (const ps5 of [false, true])
-                        for (let w = 440; w <= (full ? 720 : 680); w += 20)
-                            rows.push({tag: (full ? "full" : "min") + "-" + w + (controller ? "-pad" : "") + (ps5 ? "-ps5" : ""),
-                                       width: w, full: full, controller: controller, ps5: ps5, preset: longPreset})
+                        for (const four of [false, true])
+                            for (let w = four ? 640 : 440; w <= (full ? 720 : 680); w += 20)
+                                rows.push({tag: (full ? "full" : "min") + "-" + w + (controller ? "-pad" : "") + (ps5 ? "-ps5" : "") + (four ? "-4x" : ""),
+                                           width: w, full: full, controller: controller, ps5: ps5, four: four, preset: longPreset})
             return rows
         }
         function test_live_controls_fit_data() { return liveWidths() }
@@ -263,6 +267,8 @@ Item {
             veyra.hasSource = true
             veyra.isCapture = true
             veyra.currentPresetName = data.preset
+            veyra.sourceName = "A capture device with a long product name ".repeat(3)
+            if (data.four) veyra.fgMultiplierChoices = [2,3,4,6].map(m => ({id: String(m), label: m + "X"}))
             verify(waitForRendering(bar))
             waitForPolish(bar)
             const live = findChild(bar, "cine-live-enhance")
@@ -270,9 +276,10 @@ Item {
             const chip = findChild(bar, "cine-fg-multiplier")
             const fullBtn = findChild(bar, "cine-fullscreen")
             verify(live && segments && chip && fullBtn)
-            const room = data.controller ? 36 : 0
+            const room = (data.controller ? 36 : 0) + (data.ps5 ? 32 : 0)
+            const segmentsFrom = 660 + room + (data.four ? 28 : 0)
             compare(live.visible, data.width >= 560 + room, "Live controls shown from " + (560 + room) + "px")
-            compare(segments.visible, data.width >= 660 + room, "Multiplier segments from " + (660 + room) + "px")
+            compare(segments.visible, data.width >= segmentsFrom, "Multiplier segments from " + segmentsFrom + "px")
             if (live.visible) compare(chip.visible, !segments.visible, "One multiplier control at a time")
             const end = fullBtn.mapToItem(bar, fullBtn.width, fullBtn.height / 2)
             verify(end.x <= bar.width - 10, "Rightmost button ends at " + end.x + " in " + bar.width + "px bar")
@@ -285,6 +292,12 @@ Item {
                     if (item && item.visible) leftEnd = Math.max(leftEnd, item.mapToItem(bar, item.width, 0).x)
                 }
                 verify(leftEnd <= leftEdge, "Left zone ends at " + leftEnd + ", live controls start at " + leftEdge)
+                const title = findChild(bar, "cine-title")
+                const titleEnd = title.mapToItem(bar, title.width, 0).x
+                verify(titleEnd <= leftEdge, "Title ends at " + titleEnd + ", live controls start at " + leftEdge)
+                // Without real fonts every glyph is an em-wide box and the widths mean nothing.
+                if (Math.abs(narrowGlyphs.width - wideGlyphs.width) >= 1)
+                    verify(title.width >= 30, "Title keeps " + title.width + "px")
                 const pill = findChild(bar, "cine-preset")
                 if (pill.visible) verify(live.mapToItem(bar, live.width, 0).x <= pill.mapToItem(bar, 0, 0).x + 0.5, "Live group before the preset pill")
             }

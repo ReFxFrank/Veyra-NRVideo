@@ -4,9 +4,9 @@ import QtQuick.Controls
 
 // Fullscreen performance panel over the picture (Main.qml: the Home quick panel).
 // A video cover (main.cpp syncVideoCovers) that refreshes only on the bridge's own
-// notifications. It stays an on-demand panel: kept up for a session, a cover takes
-// the picture out of independent flip (fork Phase 3 measurement), so F10 keeps the
-// engine's in-swapchain overlay.
+// notifications. It stays an on-demand panel: with a cover up for a whole session
+// the chain took about 0.4 ms more GPU time and DXGI frame statistics were mostly
+// missing (RTX 5080, 1440p), so F10 keeps the engine's in-swapchain overlay.
 Rectangle {
     id: panel
     objectName: "fullscreen-timing-panel"
@@ -40,8 +40,12 @@ Rectangle {
     // Why the requested multiplier is not what reaches the screen: its own wrapped
     // line, since the engine's badge text is longer than the value column.
     readonly property string fgNote: veyra.fgEnabled !== true ? ""
+        : veyra.running === true && veyra.sourceKind !== "image" && Number(veyra.compareMode || 0) !== 0 ? qsTr("对比时补帧暂停，关闭对比后恢复")
         : (veyra.fgEffectiveBadge || "").length > 0 ? veyra.fgEffectiveBadge
         : panel.fgNotRunning ? qsTr("未生效") : ""
+    // Requested but not in effect, e.g. while the XeSS SDK schedules presentation itself.
+    readonly property bool lowLatencyNotRunning: veyra.nvidiaLowLatency > 0 && veyra.running === true
+                                                 && veyra.applying !== true && veyra.nvidiaLowLatencyActive === false
     // Enhancement chain total (the engine's merged same-frame mean, never a sum of
     // stage percentiles) against the per-source-frame budget.
     readonly property bool totalKnown: veyra.chainTotalMsKnown === true
@@ -105,7 +109,8 @@ Rectangle {
             }
             StatRow {
                 objectName: "hud-capture"
-                visible: veyra.isCapture === true
+                // Only a capture card reports a callback rate; streams and screens don't.
+                visible: veyra.sourceKind === "capture"
                 label: qsTr("采集")
                 value: veyra.captureFps > 0 ? veyra.captureFps.toFixed(1) : "—"
             }
@@ -143,7 +148,9 @@ Rectangle {
                 objectName: "hud-low-latency"
                 visible: veyra.nvidiaLowLatencyAvailable === true
                 label: qsTr("英伟达低延迟")
-                value: veyra.nvidiaLowLatency > 0 ? qsTr("开") : qsTr("关")
+                value: !(veyra.nvidiaLowLatency > 0) ? qsTr("关") : panel.lowLatencyNotRunning ? qsTr("未生效") : qsTr("开")
+                tone: panel.lowLatencyNotRunning ? Theme.warn : Theme.t1
+                tip: panel.lowLatencyNotRunning ? veyra.presentationStatus : ""
             }
             ProPerfOrbs {
                 objectName: "hud-orbs"

@@ -148,7 +148,7 @@ bool writeOwnerOnly(const std::filesystem::path& target, const QByteArray& bytes
     return false;
 }
 
-// Deletes `path` through one handle if `keep` says its content may go: the
+// Deletes `path` through one handle if `remove` says its content may go: the
 // bytes checked are the bytes deleted, so a file another run has just written
 // in its place is never removed. False when it stays or could not be removed.
 bool deleteIf(const std::filesystem::path& path, const std::function<bool(const QByteArray&)>& remove) {

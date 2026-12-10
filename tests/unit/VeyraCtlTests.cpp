@@ -13,6 +13,7 @@
 #include <QTemporaryDir>
 #include <QTimer>
 #include <iostream>
+#include <vector>
 
 #include <windows.h>
 
@@ -27,6 +28,23 @@ struct Run {
     int code = -1;
     QString out, err;
 };
+
+// New files belong to this user even when the test runs elevated (the default owner
+// is then Administrators, which the helper rightly refuses).
+bool ownNewFiles() {
+    HANDLE token = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY | TOKEN_ADJUST_DEFAULT, &token)) return false;
+    DWORD size = 0;
+    GetTokenInformation(token, TokenUser, nullptr, 0, &size);
+    std::vector<unsigned char> user(size);
+    bool ok = size && GetTokenInformation(token, TokenUser, user.data(), size, &size);
+    if (ok) {
+        TOKEN_OWNER owner{reinterpret_cast<TOKEN_USER*>(user.data())->User.Sid};
+        ok = SetTokenInformation(token, TokenOwner, &owner, sizeof(owner));
+    }
+    CloseHandle(token);
+    return ok;
+}
 }
 
 int main(int argc, char** argv) {
@@ -39,6 +57,8 @@ int main(int argc, char** argv) {
     const QString exe = QCoreApplication::applicationDirPath() + "/veyra-ctl.exe";
     const QString exeW = QCoreApplication::applicationDirPath() + "/veyra-ctlw.exe";
     if (!QFile::exists(exe) || !QFile::exists(exeW)) { std::cerr << "veyra-ctl.exe / veyra-ctlw.exe not next to the test\n"; return 1; }
+
+    check(ownNewFiles(), "new files are owned by this user");
 
     QList<ControlCommand> commands;
     CaptureControlResult next = CaptureControlResult::Accepted;
@@ -144,7 +164,7 @@ int main(int argc, char** argv) {
     next = CaptureControlResult::Accepted; nextMessage = QString::fromUtf8("a\x1b[31mb\x07" "c");
     r = ctl({"compare", "toggle"});
     check(r.code == 0 && r.out.trimmed() == "accepted: a?[31mb?c", "control characters in a reply are not printed raw");
-    check(ctl({"screenshot", "now"}).code == 3, "screenshot takes no argument: exit 3 (as the script)");
+    check(ctl({"screenshot", "now"}).code == 3, "screenshot takes no argument: exit 3");
     next = CaptureControlResult::Accepted; nextMessage.clear();
     r = ctl({"fg", "3", "-Json"});
     check(r.code == 0 && r.out.contains(R"("result":"accepted")"), "-Json prints the reply");
@@ -173,6 +193,9 @@ int main(int argc, char** argv) {
     writeControl(endpoint, server.controlToken(), qint64(GetCurrentProcessId()), "1");
     check(ctl({"preset", "next"}).code == 2, "a reused pid (other start time) is a left-over file");
     check(ctl({"preset", "next", "-ControlFile", dir.filePath("missing.json")}, false).code == 2, "a missing file: exit 2");
+    // A Windows file, owned by the system: refused for its owner, before it is parsed.
+    r = ctl({"preset", "next", "-ControlFile", qEnvironmentVariable("SystemRoot") + "/win.ini"}, false);
+    check(r.code == 2 && r.err.contains("not owned by your account"), "a file another account owns is refused");
     check(commands.isEmpty(), "nothing was sent for untrusted files");
 
     // A burst within the write limit: the second call retries once and succeeds.

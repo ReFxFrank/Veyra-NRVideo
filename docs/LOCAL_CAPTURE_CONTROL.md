@@ -8,7 +8,7 @@
 
 ## 连接文件 control.json
 
-本机控制开启期间，Veyra 会在数据目录（`runtime_local\user-data-2.0.0\`，安装版位于 `%LOCALAPPDATA%\Programs\Veyra (NVIDIA)\` 下）写入 `control.json`：
+本机控制开启期间，Veyra 会在数据目录（Veyra 文件夹下的 `runtime_local\user-data-2.0.0\`；安装版默认位于 `%LOCALAPPDATA%\Programs\Veyra (NVIDIA)\` 或 `Veyra (AMD)\`）写入 `control.json`：
 
 ```json
 {"endpoint":"http://127.0.0.1:18765/control/","token":"…","pid":1234,"started":"…","version":1}
@@ -17,19 +17,19 @@
 - 文件所有者为当前 Windows 账户，访问权限只有当前账户和 SYSTEM（不继承上级文件夹的权限）。先以随机文件名完整写入并校验权限，再原子替换，读取方不会读到一半的内容。
 - 关闭本机控制、凭据更换或 Veyra 退出时删除（只删除本次运行写入的那一份）；崩溃留下的旧文件会在下次启动时清理。`pid` 和 `started`（进程启动时间）用来识别旧文件。
 - 无法写入时会提示，**复制连接信息** 仍然可用。
-- 配套工具 `tools/veyra-control/veyra-ctl.exe`（原生，CMake 目标 `veyra_ctl` / 无窗口版 `veyra_ctlw`）和脚本 `veyra-ctl.ps1` 读取此文件，只信任当前账户拥有的文件。Stream Deck 用法见 `tools/veyra-control/STREAM-DECK.md`。
+- 配套工具 `veyra-ctl.exe`（原生程序，源码为 `tools/veyra-control/veyra-ctl.cpp`；需自行构建 CMake 目标 `veyra_ctl` 和无窗口版 `veyra_ctlw`，发布包中不含）和脚本 `tools/veyra-control/veyra-ctl.ps1` 读取此文件，只信任当前账户拥有的文件。Stream Deck 用法见 `tools/veyra-control/STREAM-DECK.md`。
 
 ### 安全说明
 
 - 只监听 `127.0.0.1`，所有 `/control/` 请求都需要凭据，浏览器来源的请求一律拒绝，这些都与以前相同。
 - 与以前不同的是：开启期间凭据会写入磁盘上的 `control.json`（仅当前账户可读）；开启“启动时开启本机控制”后，Veyra 每次启动都会自动开启控制，而不再是“每次启动都关闭”。同一账户下运行的任何程序都可以读取该文件并控制 Veyra。
-- 便携版或开发目录若放在其他账户也能写入的文件夹（例如 `C:\` 下新建的文件夹），其他账户可以修改偏好设置或替换脚本。请把 Veyra 和 `veyra-ctl.exe` / `veyra-ctl.ps1` 放在只有自己能写入的位置。
+- 便携版或开发目录若放在其他账户也能写入的文件夹（例如 `C:\` 下新建的文件夹），其他账户可以修改偏好设置或替换程序。请把 Veyra 和 `veyra-ctl.exe` / `veyra-ctl.ps1` 放在只有自己能写入的位置。
 - 复制的连接信息会进入剪贴板历史；Stream Deck HTTP 插件会把凭据存进配置文件和导出包。不要分享这类配置。关闭再开启本机控制即可作废旧凭据。
 - 本机控制不受界面状态限制：打开的对话框、裁剪编辑或 Ctrl+L 锁定都不会阻止它（录制和截图接口一直如此）。
 
 ## 接口
 
-写操作：没有参数的路由使用空请求体，或以 `Content-Type: application/json` 发送 `{}`；有参数的路由发送 JSON 对象。参数严格校验：多余字段、类型错误、小数一律 `400`。请求体上限：录制和截图路由 128 字节，其他路由 512 字节（按 UTF-8 字节计算；中文预设名约 160 字以内）。
+写操作：没有参数的路由使用空请求体，或以 `Content-Type: application/json` 发送 `{}`；有参数的路由发送 JSON 对象。每个 `POST` 都需要 `Content-Length` 请求头（空请求体为 `Content-Length: 0`），否则返回 `411`。参数严格校验：多余字段、类型错误、小数一律 `400`。请求体上限：录制和截图路由 128 字节，其他路由 512 字节（按 UTF-8 字节计算；中文预设名约 160 字以内）。
 
 | 方法 | 路径 | 请求体 | 动作 |
 |---|---|---|---|
@@ -45,7 +45,7 @@
 | `POST` | `/control/fg/multiplier` | `{"value":n}` | 设置补帧倍率，必须是当前后端提供的倍率（见 `fgMultiplierChoices`）；补帧关闭时拒绝，不会自动开启补帧 |
 | `POST` | `/control/fg/multiplier/next` | 空 | 下一个补帧倍率（同快捷键） |
 | `POST` | `/control/sr` | `{"enabled":true\|false}` | 超分开/关 |
-| `POST` | `/control/nr` | `{"enabled":true\|false}` | NR 总开关（同快捷键）：`false` 关闭所有 NR 层；`true` 恢复上次关闭前开启的层；任一层已开启时返回 `unchanged` |
+| `POST` | `/control/nr` | `{"enabled":true\|false}` | NR 总开关（同快捷键）：`false` 关闭所有 NR 层；`true` 恢复本次运行中总开关上次关闭的层，没有记录或层数已变化时开启所有 NR 层；任一层已开启时返回 `unchanged` |
 | `POST` | `/control/compare` | `{"mode":0\|1\|2}` | 对比：0 关闭，1 只看原画，2 分屏 |
 | `POST` | `/control/compare/toggle` | 空 | 对比开（上次的模式）/关 |
 
@@ -54,6 +54,8 @@
 每个动作都经过与界面和快捷键相同的检查：界面拒绝的操作接口同样拒绝。
 
 ### 状态
+
+预设、补帧、超分和 NR 字段是当前设置，可能仍在应用中。
 
 `GET /control/state` 保留原有的布尔字段 `recording`、`recordingFailed`、`replayEnabled`、`replaySaving`、`screenshotBusy`、`screenshotSaved`，并新增：
 
@@ -70,9 +72,9 @@
 
 ### 返回值
 
-`202 accepted` 表示软件已接受动作（录制和截图文件仍异步写入）；`200 unchanged` 表示已经是该状态。新路由的成功返回可能带 `message`：界面提示的文字，使用界面语言，只供人阅读，不要用程序解析。
+`202 accepted` 表示软件已接受动作：录制和截图文件随后写入，预设、补帧、超分和 NR 设置随后应用。如果引擎之后无法应用某项设置，Veyra 会恢复之前的设置或关闭该效果。`GET /control/state` 反映的是界面中的设置，而不是引擎的实际运行状态：它通常会随之更新，但并非总是如此（例如叠加多层 NR 时，`nrEnabled` 可能仍为 `true`）。`200 unchanged` 表示已经是该状态。新路由的成功返回可能带 `message`：界面提示的文字，使用界面语言，只供人阅读，不要用程序解析。
 
-录制和截图路由的错误返回与以前完全相同（`capture busy`、`capture unavailable` 等）；`GET /control/presets` 与 `GET /control/state` 相同（带请求体为 `400 unexpected body`，过快为 `429 state rate limit`）。新增写路由的 `error` 只会是以下代码之一：
+录制和截图路由的错误返回与以前完全相同（`capture busy`、`capture unavailable` 等）；`GET /control/presets` 与 `GET /control/state` 相同（带请求体为 `400 unexpected body`，过快为 `429 state rate limit`）。请求本身有效并通过凭据检查后，新增写路由的 `error` 只会是以下代码之一：
 
 | 状态码 | `error` | 含义 |
 |---|---|---|
@@ -80,13 +82,13 @@
 | 400 | `missing_parameters` | 需要参数的路由收到空请求体 |
 | 400 | `invalid_parameters` | 参数不符合格式（`message` 说明原因，英文） |
 | 400 | `invalid` | 参数格式正确但当前不可用：没有这个预设、后端不提供该倍率 |
-| 409 | `refused` | 软件拒绝（例如补帧未开启、引擎拒绝该设置），`message` 为原因 |
+| 409 | `refused` | 软件当场拒绝（例如补帧未开启、引擎不接受该设置），`message` 为原因 |
 | 409 | `busy`、`unavailable` | 当前忙或不可用 |
 | 413 | `too_large` | 请求体超过 512 字节 |
 | 415 | `unsupported_media_type` | 有请求体但不是 `application/json` |
 | 429 | `rate_limited` | 请求过快 |
 
-所有路由共用：未开启为 `404`，凭据错误或已作废为 `403`，未知路由为 `404`。读请求（`state` 和 `presets` 共用）至少间隔 250 毫秒，写请求至少间隔 300 毫秒，且同一时间只处理一个写请求。
+所有路由共用：未开启为 `404`，凭据错误或已作废为 `403`，未知路由为 `404`。HTTP 请求本身有问题时（格式错误、缺少 `Content-Length`、超过 64 KiB、超时、连接过多），在进入路由之前就返回 `400`、`411`、`413`、`408` 或 `503`，`error` 为各自的英文说明。读请求（`state` 和 `presets` 共用）至少间隔 250 毫秒，写请求至少间隔 300 毫秒，且同一时间只处理一个写请求。
 
 录制和截图接口沿用了 Arucious 提议的本机录制控制入口。 [PR #356](https://github.com/Likely7/Veyra-NRVideo/pull/356)
 
@@ -102,7 +104,7 @@ Default address: `http://127.0.0.1:18765/control/`. Use a native HTTP client; re
 
 ## The connection file: control.json
 
-While local control is on, Veyra writes `control.json` to its data directory (`runtime_local\user-data-2.0.0\`; for the installed app under `%LOCALAPPDATA%\Programs\Veyra (NVIDIA)\`):
+While local control is on, Veyra writes `control.json` to its data directory (`runtime_local\user-data-2.0.0\` in the Veyra folder; the installed app is by default in `%LOCALAPPDATA%\Programs\Veyra (NVIDIA)\` or `Veyra (AMD)\`):
 
 ```json
 {"endpoint":"http://127.0.0.1:18765/control/","token":"…","pid":1234,"started":"…","version":1}
@@ -111,19 +113,19 @@ While local control is on, Veyra writes `control.json` to its data directory (`r
 - The file is owned by your Windows account, and only your account and SYSTEM can open it; nothing is inherited from the parent folder. It is written in full under a random temporary name, its permissions are checked, and only then does it atomically replace `control.json`. A reader never sees half a file.
 - It is deleted when control is turned off, when the credential changes, and when Veyra exits. Only the copy this run wrote is deleted. A file left behind by a crash is cleaned up at the next start: `pid` and `started` (the process start time) tell a live writer from a dead one.
 - If the file cannot be written, Veyra says so; **Copy connection details** still works.
-- The companion helper `tools/veyra-control/veyra-ctl.exe` (native; CMake targets `veyra_ctl` and the windowless `veyra_ctlw`) and the script `veyra-ctl.ps1` read this file and trust only a file owned by your account. For Stream Deck, see `tools/veyra-control/STREAM-DECK.md`.
+- The companion helper `veyra-ctl.exe` (native, source `tools/veyra-control/veyra-ctl.cpp`; build the CMake targets `veyra_ctl` and the windowless `veyra_ctlw`, they are not in the release package) and the script `tools/veyra-control/veyra-ctl.ps1` read this file and trust only a file owned by your account. For Stream Deck, see `tools/veyra-control/STREAM-DECK.md`.
 
 ### Security notes
 
 - Unchanged: Veyra listens on `127.0.0.1` only, every `/control/` request needs the credential, and browser-origin requests are refused.
 - Changed: while control is on, the credential is on disk in `control.json`, readable only by your account. With "Turn on local control at startup", control comes on at every start instead of being off at every start. Any program running as your account can read the file and control Veyra.
-- A portable or development folder that other accounts can write to (for example a new folder directly under `C:\`) lets those accounts change your preferences or replace the script. Keep Veyra and `veyra-ctl.exe` / `veyra-ctl.ps1` in folders only you can write to.
+- A portable or development folder that other accounts can write to (for example a new folder directly under `C:\`) lets those accounts change your preferences or replace the programs. Keep Veyra and `veyra-ctl.exe` / `veyra-ctl.ps1` in folders only you can write to.
 - Copied connection details go into clipboard history. A Stream Deck HTTP plugin stores the credential in its profile and in profile exports, so don't share those. Turning local control off and on again revokes the old credential.
 - Local control ignores interface state: an open dialog, crop editing or the Ctrl+L lock does not block it. The capture routes have always behaved this way.
 
 ## Routes
 
-Writes: routes without parameters take an empty body or `{}` with `Content-Type: application/json`. Routes with parameters take a JSON object, validated strictly: an unknown field, a wrong type or a fraction gets `400`. Body limits are 128 bytes for the capture routes and 512 bytes for the others, counted in UTF-8 bytes (a CJK preset name fits up to about 160 characters).
+Writes: routes without parameters take an empty body or `{}` with `Content-Type: application/json`. Every `POST` needs a `Content-Length` header (`Content-Length: 0` for an empty body), otherwise the reply is `411`. Routes with parameters take a JSON object, validated strictly: an unknown field, a wrong type or a fraction gets `400`. Body limits are 128 bytes for the capture routes and 512 bytes for the others, counted in UTF-8 bytes (a CJK preset name fits up to about 160 characters).
 
 | Method | Path | Body | Action |
 |---|---|---|---|
@@ -139,7 +141,7 @@ Writes: routes without parameters take an empty body or `{}` with `Content-Type:
 | `POST` | `/control/fg/multiplier` | `{"value":n}` | Set the FG multiplier. It must be one the current backend offers (`fgMultiplierChoices`). Refused while FG is off; it never turns FG on |
 | `POST` | `/control/fg/multiplier/next` | empty | Next FG multiplier (as the hotkey) |
 | `POST` | `/control/sr` | `{"enabled":true\|false}` | Super resolution on or off |
-| `POST` | `/control/nr` | `{"enabled":true\|false}` | NR master switch, as the hotkey: `false` turns every NR layer off; `true` brings back the layers that were on before; `unchanged` when any layer is already on |
+| `POST` | `/control/nr` | `{"enabled":true\|false}` | NR master switch, as the hotkey: `false` turns every NR layer off; `true` brings back the layers the switch last turned off in this run, or turns every NR layer on if none are remembered or the number of layers has changed; `unchanged` when any layer is already on |
 | `POST` | `/control/compare` | `{"mode":0\|1\|2}` | Compare: 0 off, 1 original only, 2 split |
 | `POST` | `/control/compare/toggle` | empty | Compare on (last mode) or off |
 
@@ -153,6 +155,8 @@ Writes: routes without parameters take an empty body or `{}` with `Content-Type:
 Every action goes through the same checks as the interface and the hotkeys: whatever the interface would refuse, the API refuses too.
 
 ### State
+
+The preset, FG, SR and NR fields are the current settings, which may still be being applied.
 
 `GET /control/state` keeps the original boolean fields `recording`, `recordingFailed`, `replayEnabled`, `replaySaving`, `screenshotBusy` and `screenshotSaved`, and adds:
 
@@ -169,9 +173,9 @@ Every action goes through the same checks as the interface and the hotkeys: what
 
 ### Replies
 
-`202 accepted`: the app took the action (capture files are still written asynchronously). `200 unchanged`: it was already so. Replies of the new routes may carry `message`, the text of the in-app notice in the interface language. It is meant for people; don't parse it.
+`202 accepted`: the app took the action. Capture files are written, and preset, FG, SR and NR settings are applied, afterwards. If the engine then cannot apply a setting, Veyra restores the previous one or turns the effect off. `GET /control/state` reports the settings shown in the interface, not what the engine is running: it usually follows, but not always (with several NR layers, for example, `nrEnabled` can stay `true`). `200 unchanged`: it was already so. Replies of the new routes may carry `message`, the text of the in-app notice in the interface language. It is meant for people; don't parse it.
 
-The capture routes keep their original error replies (`capture busy`, `capture unavailable`, …), and `GET /control/presets` answers like `GET /control/state` (`400 unexpected body` for a body, `429 state rate limit` when too fast). On the new write routes, `error` is always one of:
+The capture routes keep their original error replies (`capture busy`, `capture unavailable`, …), and `GET /control/presets` answers like `GET /control/state` (`400 unexpected body` for a body, `429 state rate limit` when too fast). Once a request is valid HTTP and has passed the credential check, `error` on the new write routes is one of:
 
 | Status | `error` | Meaning |
 |---|---|---|
@@ -179,13 +183,13 @@ The capture routes keep their original error replies (`capture busy`, `capture u
 | 400 | `missing_parameters` | A route that needs parameters got an empty body |
 | 400 | `invalid_parameters` | The parameters don't fit the route (`message` says why, in English) |
 | 400 | `invalid` | Well-formed but not possible now: no such preset, multiplier not offered |
-| 409 | `refused` | The app refused (FG is off, the engine rejected the setting…); `message` says why |
+| 409 | `refused` | The app refused at once (FG is off, the engine does not accept the setting…); `message` says why |
 | 409 | `busy`, `unavailable` | Busy or not available now |
 | 413 | `too_large` | Body over 512 bytes |
 | 415 | `unsupported_media_type` | A body that is not `application/json` |
 | 429 | `rate_limited` | Too fast |
 
-On every route, control off gives `404`, a wrong or revoked credential gives `403`, and an unknown route gives `404`.
+On every route, control off gives `404`, a wrong or revoked credential gives `403`, and an unknown route gives `404`. A request that is broken at the HTTP level (malformed, no `Content-Length`, over 64 KiB, timed out, too many connections) gets `400`, `411`, `413`, `408` or `503` before any route is looked at, with its own English text in `error`.
 
 Rate limits:
 - reads (`state` and `presets` share one limiter): at least 250 ms apart;

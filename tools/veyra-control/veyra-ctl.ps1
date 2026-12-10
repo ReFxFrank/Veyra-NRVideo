@@ -60,7 +60,7 @@ Usage: veyra-ctl.ps1 <command> [argument] [-ControlFile <path>] [-Json]
   fg cycle                    next frame generation multiplier
   fg <n>                      set the multiplier (must be offered by the current backend)
   sr on | off                 super resolution on / off
-  nr on | off                 NR master switch, as the hotkey (on restores the layers that were on)
+  nr on | off                 NR master switch, as the hotkey
   compare toggle              compare on (last mode) / off
   compare off | original | split | 0 | 1 | 2
   screenshot                  save a screenshot
@@ -101,6 +101,10 @@ function Read-SharedText([string]$Path) {
     $share = [System.IO.FileShare]::ReadWrite -bor [System.IO.FileShare]::Delete
     $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, $share)
     try {
+        # The owner is checked on the handle the text is read from, so the file that is
+        # trusted is the file that is parsed.
+        $acl = if ($PSVersionTable.PSVersion.Major -ge 6) { [System.IO.FileSystemAclExtensions]::GetAccessControl($stream) } else { $stream.GetAccessControl() }
+        if ($acl.GetOwner([System.Security.Principal.SecurityIdentifier]) -ne $me) { throw 'control file owned by another account' }
         if ($stream.Length -gt 4096) { throw 'control file too large' }
         $reader = New-Object System.IO.StreamReader($stream, [System.Text.Encoding]::UTF8)
         return $reader.ReadToEnd()

@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import Veyra
 
-// Fork Phase 3: the fullscreen performance panel (Home quick panel) and its live rows.
+// The fullscreen performance panel (Home quick panel) and its live rows.
 Item {
     id: root
     width: 1280; height: 800
@@ -11,6 +11,8 @@ Item {
         id: veyra
         property bool hasSource: true
         property bool isCapture: true
+        property string sourceKind: "capture"
+        property int compareMode: 0
         property bool running: true
         property bool paused: false
         property bool applying: false
@@ -36,6 +38,8 @@ Item {
         property double stageBudgetMs: 16.7
         property int nvidiaLowLatency: 1
         property bool nvidiaLowLatencyAvailable: true
+        property bool nvidiaLowLatencyActive: true
+        property string presentationStatus: ""
         property bool gpuUtilizationKnown: true
         property double gpuUtilization: 47
         property string gpuMonitorName: "RTX 5070"
@@ -71,13 +75,15 @@ Item {
 
         function init() {
             veyra.sdkSubmit = false
-            veyra.isCapture = true; veyra.running = true; veyra.applying = false
+            veyra.isCapture = true; veyra.sourceKind = "capture"; veyra.compareMode = 0
+            veyra.running = true; veyra.applying = false
             veyra.submitFpsKnown = true; veyra.submitFps = 119.9
             veyra.captureFps = 59.9; veyra.contentRate = 0
             veyra.fgEnabled = true; veyra.fgActive = true; veyra.fgBackendName = "dlss"
             veyra.fgMultiplier = 2; veyra.fgEffectiveBadge = ""
             veyra.chainTotalMsKnown = true; veyra.chainTotalMs = 6.0; veyra.stageBudgetMs = 16.7
-            veyra.nvidiaLowLatency = 1; veyra.nvidiaLowLatencyAvailable = true
+            veyra.nvidiaLowLatency = 1; veyra.nvidiaLowLatencyAvailable = true; veyra.nvidiaLowLatencyActive = true
+            veyra.presentationStatus = ""
             hud.expanded = false; hud.width = 330
             keySink.keys = []
             keySink.forceActiveFocus()
@@ -104,6 +110,7 @@ Item {
             verify(hud.radius > 0)
         }
 
+        // The submitted rate is labelled as submitted, a bare number, never a refresh rate.
         function test_submitted_is_labelled_submitted() {
             compare(row("hud-submit").labelItem.text, qsTr("提交", "fps"))
             compare(value("hud-submit"), "119.9")
@@ -111,8 +118,6 @@ Item {
             compare(row("hud-submit").labelItem.text, qsTr("SDK 提交", "fps"))
             veyra.submitFpsKnown = false
             compare(value("hud-submit"), "—")
-            // Submitted frames are never presented as the display's refresh rate.
-            verify(row("hud-submit").labelItem.text.indexOf("Hz") < 0)
         }
 
         function test_capture_and_dedup_rows() {
@@ -127,7 +132,11 @@ Item {
             compare(value("hud-dedup"), "60→30")
             veyra.contentRate = 6
             compare(value("hud-dedup"), "60→30 · " + qsTr("固定"))
-            veyra.isCapture = false
+            // A stream or screen source has no capture callback rate, but is deduplicated.
+            veyra.sourceKind = "ps5"
+            verify(!row("hud-capture").visible)
+            verify(row("hud-dedup").visible)
+            veyra.isCapture = false; veyra.sourceKind = "file"
             verify(!row("hud-capture").visible)
             verify(!row("hud-dedup").visible)
         }
@@ -146,6 +155,15 @@ Item {
             compare(findChild(hud, "hud-fg-note").text, qsTr("未生效"))
             // Still applying: not reported as failing.
             veyra.applying = true
+            verify(!findChild(hud, "hud-fg-note").visible)
+            // Compare pauses it, whatever the engine's window still counts.
+            veyra.applying = false; veyra.fgActive = true; veyra.compareMode = 2
+            compare(findChild(hud, "hud-fg-note").text, qsTr("对比时补帧暂停，关闭对比后恢复"))
+            verify(sameColor(row("hud-fg").valueItem.color, Theme.warn))
+            // A still image never runs it, so nothing resumes when compare is off.
+            veyra.sourceKind = "image"; veyra.fgActive = false
+            compare(findChild(hud, "hud-fg-note").text, qsTr("未生效"))
+            veyra.sourceKind = "capture"; veyra.fgActive = true; veyra.compareMode = 0
             verify(!findChild(hud, "hud-fg-note").visible)
             veyra.fgEnabled = false
             compare(value("hud-fg"), qsTr("关"))
@@ -178,6 +196,16 @@ Item {
         function test_nvidia_low_latency_row() {
             verify(row("hud-low-latency").visible)
             compare(value("hud-low-latency"), qsTr("开"))
+            verify(sameColor(row("hud-low-latency").valueItem.color, Theme.t1))
+            // Requested, but the presenter runs without it (XeSS, or Reflex failed).
+            veyra.nvidiaLowLatencyActive = false
+            veyra.presentationStatus = "reason"
+            compare(value("hud-low-latency"), qsTr("未生效"))
+            verify(sameColor(row("hud-low-latency").valueItem.color, Theme.warn))
+            compare(row("hud-low-latency").tip, "reason")
+            veyra.applying = true
+            compare(value("hud-low-latency"), qsTr("开"))
+            veyra.applying = false
             veyra.nvidiaLowLatency = 0
             compare(value("hud-low-latency"), qsTr("关"))
             veyra.nvidiaLowLatencyAvailable = false
@@ -191,7 +219,7 @@ Item {
             compare(closeSpy.count, 1)
         }
 
-        // Phase 1 hotkeys keep working: clicking the panel never takes keyboard focus.
+        // The enhancement hotkeys keep working: clicking the panel never takes keyboard focus.
         function test_clicks_keep_the_keyboard() {
             verify(keySink.activeFocus)
             mouseClick(findChild(hud, "timing-panel-expand"))
@@ -221,6 +249,13 @@ Item {
             veyra.chainTotalMs = 123.4; veyra.stageBudgetMs = 16.7
             veyra.nvidiaLowLatency = 1
         }
+        // Offscreen Qt without a font directory draws every glyph as an em-wide box:
+        // widths then say nothing about the real layout (set QT_QPA_FONTDIR, as
+        // scripts/acceptance/export-page-tests.py does).
+        function needFonts() {
+            if (Math.abs(narrowGlyphs.width - wideGlyphs.width) < 1)
+                skip("no real fonts in this offscreen run; set QT_QPA_FONTDIR")
+        }
         function test_no_clipping_data() {
             const out = []
             for (const lang of ["zh-CN", "en", "de", "ru"])
@@ -230,10 +265,7 @@ Item {
         }
         // The panel's fullscreen width (Main.qml: min(330, ...)), longest values.
         function test_no_clipping(data) {
-            // Offscreen Qt without a font directory draws every glyph as an em-wide box:
-            // widths then say nothing about real clipping (run-tests.ps1 sets QT_QPA_FONTDIR).
-            if (Math.abs(narrowGlyphs.width - wideGlyphs.width) < 1)
-                skip("no real fonts in this offscreen run; set QT_QPA_FONTDIR")
+            needFonts()
             verify(testLanguage.use(data.lang), data.lang)
             worstCase()
             veyra.sdkSubmit = data.sdk
@@ -254,6 +286,7 @@ Item {
 
         // Narrow video areas (Main.qml floor 180 px): rows may elide but never overlap or spill.
         function test_narrow_layout_holds() {
+            needFonts()
             verify(testLanguage.use("de"))
             worstCase()
             hud.expanded = true

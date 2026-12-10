@@ -1,7 +1,6 @@
 // veyra-ctl: native companion for Veyra's local control API (docs/LOCAL_CAPTURE_CONTROL.md).
-// Same commands, exit codes and trust rules as veyra-ctl.ps1, without the ~0.6 s it
-// takes Windows PowerShell to start and load its modules, so a Stream Deck key acts
-// as fast as the API does. Two builds of this file:
+// Native, so a Stream Deck key acts as fast as the API does (no script host to
+// start). Two builds of this file:
 //   veyra-ctl.exe   console program, for terminals and scripts;
 //   veyra-ctlw.exe  windowless (VEYRA_CTL_WINDOWLESS), for Stream Deck: no console
 //                   flashes; output goes to the parent console if there is one.
@@ -104,7 +103,7 @@ const wchar_t* const usage =
     L"  fg cycle                    next frame generation multiplier\r\n"
     L"  fg <n>                      set the multiplier (must be offered by the current backend)\r\n"
     L"  sr on | off                 super resolution on / off\r\n"
-    L"  nr on | off                 NR master switch, as the hotkey (on restores the layers that were on)\r\n"
+    L"  nr on | off                 NR master switch, as the hotkey\r\n"
     L"  compare toggle              compare on (last mode) / off\r\n"
     L"  compare off | original | split | 0 | 1 | 2\r\n"
     L"  screenshot                  save a screenshot\r\n"
@@ -294,17 +293,43 @@ std::vector<unsigned char> tokenUser() {
 
 // Veyra writes control.json owned by the account it runs as: any other owner means
 // another account put it there.
-bool ownedByMe(const fs::path& path) {
+bool ownedByMe(HANDLE file) {
     static const auto user = tokenUser();
     if (user.empty()) return false;
     PSID owner = nullptr;
     PSECURITY_DESCRIPTOR descriptor = nullptr;
-    if (GetNamedSecurityInfoW(path.c_str(), SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION, &owner, nullptr, nullptr, nullptr,
-                              &descriptor) != ERROR_SUCCESS)
+    if (GetSecurityInfo(file, SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION, &owner, nullptr, nullptr, nullptr, &descriptor) !=
+        ERROR_SUCCESS)
         return false;
     const bool mine = owner && EqualSid(owner, reinterpret_cast<const TOKEN_USER*>(user.data())->User.Sid);
     LocalFree(descriptor);
     return mine;
+}
+
+struct ControlFile {
+    bool opened = false, mine = false;
+    std::optional<std::string> bytes;
+};
+
+// The owner is checked on the handle the bytes are read from, so the file that is
+// trusted is the file that is parsed. Opened sharing read, write and delete: Veyra
+// replaces or deletes the file at any time.
+ControlFile readControlFile(const fs::path& path) {
+    ControlFile result;
+    const HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                    OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) return result;
+    result.opened = true;
+    result.mine = ownedByMe(file);
+    std::string bytes(4097, '\0');
+    DWORD read = 0;
+    if (result.mine && ReadFile(file, bytes.data(), DWORD(bytes.size()), &read, nullptr) && read <= 4096) {
+        bytes.resize(read);
+        if (bytes.size() >= 3 && bytes.compare(0, 3, "\xEF\xBB\xBF") == 0) bytes.erase(0, 3);
+        result.bytes = std::move(bytes);
+    }
+    CloseHandle(file);
+    return result;
 }
 
 std::optional<fs::path> findControlFile() {
@@ -325,27 +350,12 @@ std::optional<fs::path> findControlFile() {
             if (data.path().filename().wstring().rfind(L"user-data-", 0) != 0) continue;
             const auto candidate = data.path() / L"control.json";
             std::error_code ec2;
-            if (!fs::is_regular_file(candidate, ec2) || !ownedByMe(candidate)) continue;
+            if (!fs::is_regular_file(candidate, ec2) || !readControlFile(candidate).mine) continue;
             const auto time = fs::last_write_time(candidate, ec2);
             if (!ec2 && (!newest || time > newestTime)) { newest = candidate; newestTime = time; }
         }
     }
     return newest;
-}
-
-// Opened sharing read, write and delete: Veyra replaces or deletes the file at any time.
-std::optional<std::string> readShared(const fs::path& path) {
-    const HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
-                                    OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file == INVALID_HANDLE_VALUE) return std::nullopt;
-    std::string bytes(4097, '\0');
-    DWORD read = 0;
-    const bool ok = ReadFile(file, bytes.data(), DWORD(bytes.size()), &read, nullptr) && read <= 4096;
-    CloseHandle(file);
-    if (!ok) return std::nullopt;
-    bytes.resize(read);
-    if (bytes.size() >= 3 && bytes.compare(0, 3, "\xEF\xBB\xBF") == 0) bytes.erase(0, 3);
-    return bytes;
 }
 
 struct Connection {
@@ -364,10 +374,10 @@ Connection readConnection(const std::wstring& explicitPath) {
     std::error_code ec;
     if (!path || !fs::is_regular_file(*path, ec))
         finish(2, L"Veyra is not running, or local control is off. Turn on \"Allow local tools to control Veyra\" in Settings -> Recording & Camera (or pass -ControlFile).");
-    if (!ownedByMe(*path))
+    const auto file = readControlFile(*path);
+    if (file.opened && !file.mine)
         finish(2, L"The Veyra control file is not owned by your account; refusing to use it (" + path->wstring() + L").");
-    const auto bytes = readShared(*path);
-    const auto json = bytes ? Parser(wide(*bytes)).document() : std::nullopt;
+    const auto json = file.bytes ? Parser(wide(*file.bytes)).document() : std::nullopt;
     if (!json || json->type != Json::Object) finish(2, L"Cannot read the Veyra control file (" + path->wstring() + L").");
     Connection connection;
     connection.token = json->str(L"token");
@@ -526,8 +536,8 @@ int run(const std::vector<std::wstring>& args) {
     }
     std::wstring argument;
     for (const auto& part : rest) argument += (argument.empty() ? L"" : L" ") + part;
-    // As the script: blanks around the argument (e.g. inside quotes in a Stream Deck
-    // field) are not part of it. -Name keeps its value exactly.
+    // Blanks around the argument (e.g. inside quotes in a Stream Deck field) are not
+    // part of it. -Name keeps its value exactly.
     const auto first = argument.find_first_not_of(L" \t");
     argument = first == std::wstring::npos ? std::wstring()
                                            : argument.substr(first, argument.find_last_not_of(L" \t") - first + 1);

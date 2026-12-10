@@ -38,8 +38,8 @@ as when you click the setting in the UI.
    Run Veyra normally, not as administrator: the helper and the script do not trust
    a control file whose Veyra they cannot check (exit 2).
 
-   It finds `control.json` in the installed Veyra's data folder by itself. For a
-   portable copy, pass `-ControlFile <Veyra folder>\runtime_local\user-data-2.0.0\control.json`
+   It finds `control.json` by itself when Veyra is installed in its default folder.
+   For a portable copy or another install folder, pass `-ControlFile <Veyra folder>\runtime_local\user-data-2.0.0\control.json`
    or set `VEYRA_CONTROL_FILE`.
 
 ## A button per command (System → Open)
@@ -61,7 +61,7 @@ Change the last words for each key:
 | Next FG multiplier | `fg cycle` |
 | FG 3X | `fg 3` (only multipliers the current backend offers) |
 | SR on / off | `sr on` / `sr off` |
-| NR on / off | `nr on` / `nr off` (master switch, as the hotkey: `on` brings back the layers that were on) |
+| NR on / off | `nr on` / `nr off` (master switch, as the hotkey: `on` brings back the layers the switch turned off, or all layers if none are remembered) |
 | Compare on/off | `compare toggle` |
 | Split view | `compare split` (`compare original`, `compare off`) |
 | Screenshot | `screenshot` |

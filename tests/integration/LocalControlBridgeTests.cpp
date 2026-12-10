@@ -1,4 +1,4 @@
-// Local control API (fork Phase 2) at the bridge: what each command does to a
+// Local control API at the bridge: what each command does to a
 // real bridge (no source open), the extended /control/state, the presets list,
 // control.json (owner-only, written on enable, removed on disable, on teardown
 // and when stale) and the start-up preference. HTTP framing and schema are

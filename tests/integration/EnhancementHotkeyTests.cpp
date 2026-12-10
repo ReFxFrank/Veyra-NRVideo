@@ -186,9 +186,10 @@ struct EnhancementHotkeyBridgeTest {
         arm(bridge, engine::EffectType::FrameGeneration, false);
         check(!bridge.cycleFgMultiplier() && !bridge.fgEnabled() && lastNotice(notices) == QmlPlayerBridge::tr("补帧未开启"),
               "multiplier key with FG off leaves FG off and says so");
-        // The fullscreen bar's multiplier segments (fork Phase 3): a pick never switches FG on.
+        // The fullscreen bar's multiplier segments: a pick never switches FG on.
         {
             const auto before = s.chain.fgMultiplier;
+            notices.clear();
             check(!bridge.pickFgMultiplier(3) && !bridge.fgEnabled() && s.chain.fgMultiplier == before &&
                   lastNotice(notices) == QmlPlayerBridge::tr("补帧未开启"),
                   "a bar multiplier pick with FG off leaves FG and the multiplier alone and says so");
@@ -225,13 +226,13 @@ struct EnhancementHotkeyBridgeTest {
             skip("multiplier refusal path not exercised: the engine accepted XeSS here");
         } else {
             skip("multiplier success path (wrap 4X->2X, 2X->3X, bar pick) not exercised: the engine refused XeSS here");
-            const auto failed = s.hotkeyFailedMultiplier;
-            check(!bridge.pickFgMultiplier(3) && s.chain.fgMultiplier == 4 && bridge.fgEnabled() && lastWasError(notices),
-                  "a bar pick the engine refuses keeps the old multiplier and shows the setter's error");
-            s.hotkeyFailedMultiplier = failed;
             // This machine cannot run XeSS: every step is refused and remembered.
             check(s.chain.fgMultiplier == 4 && s.hotkeyFailedMultiplier == 2 && lastWasError(notices),
                   "a refused multiplier keeps the old one, is remembered and the setter's error is shown");
+            notices.clear();
+            check(!bridge.pickFgMultiplier(3) && s.chain.fgMultiplier == 4 && bridge.fgEnabled() && s.hotkeyFailedMultiplier == 2 &&
+                  lastWasError(notices),
+                  "a bar pick the engine refuses keeps the old multiplier, shows the setter's error and leaves the key's cycle alone");
             check(!bridge.cycleFgMultiplier() && s.chain.fgMultiplier == 4 && s.hotkeyFailedMultiplier == 3,
                   "the next press steps past the refused multiplier (3X)");
             check(!bridge.cycleFgMultiplier() && s.chain.fgMultiplier == 4 && s.hotkeyFailedMultiplier == 0 &&
